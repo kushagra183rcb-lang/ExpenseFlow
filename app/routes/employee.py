@@ -19,6 +19,10 @@ from app.routes.forms import ExpenseReportForm
 employee = Blueprint("employee", __name__, url_prefix="/employee")
 
 
+# --------------------------------------------------
+# EMPLOYEE DASHBOARD
+# --------------------------------------------------
+
 @employee.route("/dashboard")
 @login_required
 def dashboard():
@@ -67,6 +71,10 @@ def dashboard():
     )
 
 
+# --------------------------------------------------
+# CREATE EXPENSE REPORT
+# --------------------------------------------------
+
 @employee.route("/reports/new", methods=["GET", "POST"])
 @login_required
 def create_report():
@@ -103,11 +111,16 @@ def create_report():
             db.session.commit()
 
             flash(
-                "Expense report created successfully as a draft!",
+                "Expense report created successfully!",
                 "success"
             )
 
-            return redirect(url_for("employee.dashboard"))
+            return redirect(
+                url_for(
+                    "employee.report_details",
+                    report_id=report.id
+                )
+            )
 
         except Exception:
             db.session.rollback()
@@ -120,4 +133,24 @@ def create_report():
     return render_template(
         "employee/create_report.html",
         form=form
+    )
+
+
+# --------------------------------------------------
+# EXPENSE REPORT DETAILS
+# --------------------------------------------------
+
+@employee.route("/reports/<int:report_id>")
+@login_required
+def report_details(report_id):
+
+    report = ExpenseReport.query.filter_by(
+        id=report_id,
+        owner_id=current_user.id,
+        archived_at=None
+    ).first_or_404()
+
+    return render_template(
+        "employee/report_details.html",
+        report=report
     )
