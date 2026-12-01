@@ -176,8 +176,11 @@
 
                         <tr>
                             <td>
-                                <strong>{{ report.title }}</strong>
-                            </td>
+    <a href="{{ url_for('employee.report_details', report_id=report.id) }}"
+       class="text-decoration-none fw-semibold">
+        {{ report.title }}
+    </a>
+</td>
 
                             <td>
                                 {{ report.start_date.strftime('%d %b %Y') }}

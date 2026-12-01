@@ -4,9 +4,16 @@ from wtforms import (
     StringField,
     PasswordField,
     SubmitField,
-    DateField
+    DateField,
+    DecimalField,
+    SelectField,
+    TextAreaField
 )
-from wtforms.validators import DataRequired, Length
+from wtforms.validators import (
+    DataRequired,
+    Length,
+    NumberRange
+)
 
 
 class RegistrationForm(FlaskForm):
@@ -73,3 +80,48 @@ class ExpenseReportForm(FlaskForm):
     )
 
     submit = SubmitField("Create Draft Report")
+
+
+class ExpenseItemForm(FlaskForm):
+    expense_date = DateField(
+        "Expense Date",
+        format="%Y-%m-%d",
+        validators=[DataRequired()]
+    )
+
+    amount = DecimalField(
+        "Amount (₹)",
+        places=2,
+        validators=[
+            DataRequired(),
+            NumberRange(
+                min=0.01,
+                max=9999999999.99,
+                message="Amount must be greater than zero."
+            )
+        ]
+    )
+
+    category = SelectField(
+        "Category",
+        choices=[
+            ("travel", "Travel"),
+            ("accommodation", "Accommodation"),
+            ("meals", "Meals"),
+            ("transportation", "Transportation"),
+            ("office_supplies", "Office Supplies"),
+            ("communication", "Communication"),
+            ("other", "Other")
+        ],
+        validators=[DataRequired()]
+    )
+
+    description = TextAreaField(
+        "Description",
+        validators=[
+            DataRequired(),
+            Length(min=3, max=500)
+        ]
+    )
+
+    submit = SubmitField("Save Expense")
