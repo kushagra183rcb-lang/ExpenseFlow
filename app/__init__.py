@@ -34,11 +34,13 @@ def create_app():
     from app.routes.auth import auth
     from app.routes.employee import employee
     from app.routes.approver import approver
+    from app.routes.discussion import discussion
 
     # Register blueprints
     app.register_blueprint(auth)
     app.register_blueprint(employee)
     app.register_blueprint(approver)
+    app.register_blueprint(discussion)
 
     # Import database models
     from app import models

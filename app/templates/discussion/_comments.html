@@ -1,0 +1,80 @@
+
+<div class="detail-card mt-4">
+
+    <h4 class="section-title mb-2">
+        Discussion
+    </h4>
+
+    <p class="text-secondary mb-4">
+        Communicate with the employee or assigned approvers
+        regarding this expense report.
+    </p>
+
+    {% set ordered_comments = report.comments|sort(attribute='created_at') %}
+
+    {% if ordered_comments %}
+
+        {% for entry in ordered_comments %}
+
+            <div class="border rounded-3 p-3 mb-3">
+
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                    <strong class="text-primary">
+                        {{ entry.user.name if entry.user else "Unknown User" }}
+                    </strong>
+
+                    <small class="text-secondary">
+                        {{ entry.created_at.strftime('%d %B %Y, %I:%M %p') }}
+                    </small>
+
+                </div>
+
+                <p class="mb-0 mt-2" style="white-space: pre-wrap;">{{ entry.comment }}</p>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="text-center text-secondary py-4">
+            <h6>No comments yet</h6>
+            <p class="mb-0">
+                Start the conversation by posting the first comment.
+            </p>
+        </div>
+
+    {% endif %}
+
+    <hr class="my-4">
+
+    <h5 class="section-title mb-3">
+        Add a Comment
+    </h5>
+
+    <form method="POST"
+          action="{{ url_for('discussion.add_comment', report_id=report.id) }}">
+
+        {{ comment_form.hidden_tag() }}
+
+        {{ comment_form.comment(
+            class="form-control",
+            rows="4",
+            maxlength="2000",
+            placeholder="Write your message here..."
+        ) }}
+
+        {% for error in comment_form.comment.errors %}
+            <div class="text-danger small mt-2">
+                {{ error }}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary mt-3">
+            Post Comment
+        </button>
+
+    </form>
+
+</div>

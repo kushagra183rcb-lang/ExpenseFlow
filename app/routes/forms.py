@@ -156,3 +156,19 @@ class RejectReportForm(FlaskForm):
     )
 
     submit = SubmitField("Reject Report")
+
+
+class CommentForm(FlaskForm):
+    comment = TextAreaField(
+        "Write a Comment",
+        validators=[
+            DataRequired(message="Please enter a comment."),
+            Length(
+                min=1,
+                max=2000,
+                message="Comments must not exceed 2000 characters."
+            )
+        ]
+    )
+
+    submit = SubmitField("Post Comment")
