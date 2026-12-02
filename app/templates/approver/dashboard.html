@@ -242,6 +242,143 @@
     </div>
 
 
+    <!-- Stale Report Alerts -->
+    {% if stale_alerts %}
+
+        <div class="content-card mb-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                <div>
+
+                    <h4 class="section-title mb-1">
+                        Stale Reports
+                    </h4>
+
+                    <p class="text-secondary mb-0">
+                        These reports have been awaiting your review for at least 3 days.
+                    </p>
+
+                </div>
+
+                <span class="badge text-bg-danger">
+                    {{ stale_alerts|length }} Stale
+                </span>
+
+            </div>
+
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Report</th>
+                            <th>Employee</th>
+                            <th>Submitted On</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for alert in stale_alerts %}
+
+                            <tr>
+
+                                <td>
+
+                                    <a href="{{ url_for(
+                                        'approver.review_report',
+                                        report_id=alert.report.id
+                                    ) }}"
+                                       class="report-link">
+
+                                        {{ alert.report.title }}
+
+                                    </a>
+
+                                    <div class="small text-secondary">
+                                        Report #{{ alert.report.id }}
+                                    </div>
+
+                                </td>
+
+
+                                <td>
+                                    {{ alert.report.owner.name }}
+                                </td>
+
+
+                                <td>
+
+                                    {{ alert.report.submitted_at.strftime("%d %b %Y, %I:%M %p") }}
+
+                                    <div class="small text-danger">
+                                        Pending for 3+ days
+                                    </div>
+
+                                </td>
+
+
+                                <td>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+
+                                        <a href="{{ url_for(
+                                            'approver.review_report',
+                                            report_id=alert.report.id
+                                        ) }}"
+                                           class="btn btn-sm btn-primary">
+
+                                            Review
+
+                                        </a>
+
+
+                                        <form method="POST"
+                                              action="{{ url_for(
+                                                  'approver.dismiss_stale_alert',
+                                                  alert_id=alert.id
+                                              ) }}">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">
+
+                                                Dismiss for 24 hours
+
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+
     <!-- Pending Reports -->
     <div class="content-card">
 
