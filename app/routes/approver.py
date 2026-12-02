@@ -5,7 +5,8 @@ from flask import (
     abort,
     redirect,
     url_for,
-    flash
+    flash,
+    request
 )
 from flask_login import login_required, current_user
 
@@ -72,6 +73,8 @@ def dashboard():
 
     require_approver()
 
+    # Base query: only submitted reports assigned
+    # to the currently logged-in approver.
     pending_reports = (
         ExpenseReport.query
         .join(
@@ -84,13 +87,118 @@ def dashboard():
             ExpenseReport.archived_at.is_(None),
             ExpenseReport.owner_id != current_user.id
         )
-        .order_by(ExpenseReport.submitted_at.desc())
-        .all()
     )
+
+    # --------------------------------------------------
+    # SEARCH
+    # --------------------------------------------------
+
+    search_query = request.args.get("q", "").strip()
+
+    if search_query:
+        pending_reports = pending_reports.filter(
+            ExpenseReport.title.ilike(f"%{search_query}%")
+        )
+
+    # --------------------------------------------------
+    # STATUS FILTER
+    # --------------------------------------------------
+
+    # The current approver queue contains only submitted
+    # reports. Keep this restriction for workflow security.
+    selected_status = request.args.get("status", "submitted")
+
+    if selected_status != "submitted":
+        selected_status = "submitted"
+
+    # --------------------------------------------------
+    # SORTING
+    # --------------------------------------------------
+
+    selected_sort = request.args.get("sort", "newest")
+
+    allowed_sorts = [
+        "newest",
+        "oldest",
+        "amount_high",
+        "amount_low"
+    ]
+
+    if selected_sort not in allowed_sorts:
+        selected_sort = "newest"
+
+    if selected_sort == "newest":
+
+        pending_reports = pending_reports.order_by(
+            ExpenseReport.submitted_at.desc(),
+            ExpenseReport.id.desc()
+        )
+
+    elif selected_sort == "oldest":
+
+        pending_reports = pending_reports.order_by(
+            ExpenseReport.submitted_at.asc(),
+            ExpenseReport.id.asc()
+        )
+
+    elif selected_sort == "amount_high":
+
+        pending_reports = pending_reports.order_by(
+            ExpenseReport.total_amount.desc(),
+            ExpenseReport.id.desc()
+        )
+
+    elif selected_sort == "amount_low":
+
+        pending_reports = pending_reports.order_by(
+            ExpenseReport.total_amount.asc(),
+            ExpenseReport.id.asc()
+        )
+
+    # --------------------------------------------------
+    # PAGE SIZE
+    # --------------------------------------------------
+
+    try:
+        per_page = int(request.args.get("per_page", 5))
+    except (TypeError, ValueError):
+        per_page = 5
+
+    if per_page not in [5, 10]:
+        per_page = 5
+
+    # --------------------------------------------------
+    # PAGE NUMBER
+    # --------------------------------------------------
+
+    try:
+        page = int(request.args.get("page", 1))
+    except (TypeError, ValueError):
+        page = 1
+
+    if page < 1:
+        page = 1
+
+    # --------------------------------------------------
+    # PAGINATION
+    # --------------------------------------------------
+
+    reports_pagination = pending_reports.paginate(
+        page=page,
+        per_page=per_page,
+        error_out=False
+    )
+
+    pending_reports = reports_pagination.items
 
     return render_template(
         "approver/dashboard.html",
-        pending_reports=pending_reports
+        pending_reports=pending_reports,
+        reports_pagination=reports_pagination,
+        search_query=search_query,
+        selected_status=selected_status,
+        selected_sort=selected_sort,
+        per_page=per_page
     )
 
 

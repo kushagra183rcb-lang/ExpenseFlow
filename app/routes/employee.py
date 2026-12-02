@@ -7,7 +7,8 @@ from flask import (
     redirect,
     url_for,
     flash,
-    abort
+    abort,
+    request
 )
 from flask_login import login_required, current_user
 from sqlalchemy import func
@@ -40,11 +41,13 @@ employee = Blueprint("employee", __name__, url_prefix="/employee")
 @login_required
 def dashboard():
 
+    # Base query: current employee's active reports.
     reports = ExpenseReport.query.filter_by(
         owner_id=current_user.id,
         archived_at=None
     )
 
+    # Dashboard statistics (independent of filters).
     total_reports = reports.count()
     draft_reports = reports.filter_by(status="draft").count()
     pending_reports = reports.filter_by(status="submitted").count()
@@ -67,9 +70,107 @@ def dashboard():
         ExpenseReport.archived_at.is_(None)
     ).scalar()
 
-    recent_reports = reports.order_by(
-        ExpenseReport.created_at.desc()
-    ).limit(5).all()
+    # --------------------------------------------------
+    # SEARCH, FILTER AND SORT
+    # --------------------------------------------------
+
+    search_query = request.args.get("q", "").strip()
+
+    selected_status = request.args.get("status", "all")
+
+    allowed_statuses = [
+        "all",
+        "draft",
+        "submitted",
+        "approved",
+        "paid"
+    ]
+
+    if selected_status not in allowed_statuses:
+        selected_status = "all"
+
+    selected_sort = request.args.get("sort", "newest")
+
+    allowed_sorts = [
+        "newest",
+        "oldest",
+        "amount_high",
+        "amount_low"
+    ]
+
+    if selected_sort not in allowed_sorts:
+        selected_sort = "newest"
+
+    # Number of reports displayed per page.
+    try:
+        per_page = int(request.args.get("per_page", 5))
+    except (TypeError, ValueError):
+        per_page = 5
+
+    if per_page not in [5, 10]:
+        per_page = 5
+
+    # Current page number.
+    try:
+        page = int(request.args.get("page", 1))
+    except (TypeError, ValueError):
+        page = 1
+
+    if page < 1:
+        page = 1
+
+    # Search reports by title.
+    if search_query:
+        reports = reports.filter(
+            ExpenseReport.title.ilike(f"%{search_query}%")
+        )
+
+    # Filter reports by status.
+    if selected_status != "all":
+        reports = reports.filter_by(
+            status=selected_status
+        )
+
+    # Sort reports.
+    if selected_sort == "newest":
+
+        reports = reports.order_by(
+            ExpenseReport.created_at.desc(),
+            ExpenseReport.id.desc()
+        )
+
+    elif selected_sort == "oldest":
+
+        reports = reports.order_by(
+            ExpenseReport.created_at.asc(),
+            ExpenseReport.id.asc()
+        )
+
+    elif selected_sort == "amount_high":
+
+        reports = reports.order_by(
+            ExpenseReport.total_amount.desc(),
+            ExpenseReport.id.desc()
+        )
+
+    elif selected_sort == "amount_low":
+
+        reports = reports.order_by(
+            ExpenseReport.total_amount.asc(),
+            ExpenseReport.id.asc()
+        )
+
+    # --------------------------------------------------
+    # PAGINATION
+    # --------------------------------------------------
+
+    reports_pagination = reports.paginate(
+        page=page,
+        per_page=per_page,
+        error_out=False
+    )
+
+    recent_reports = reports_pagination.items
 
     return render_template(
         "employee/dashboard.html",
@@ -80,7 +181,12 @@ def dashboard():
         paid_reports=paid_reports,
         reimbursement_due=reimbursement_due,
         paid_total=paid_total,
-        recent_reports=recent_reports
+        recent_reports=recent_reports,
+        reports_pagination=reports_pagination,
+        search_query=search_query,
+        selected_status=selected_status,
+        selected_sort=selected_sort,
+        per_page=per_page
     )
 
 
@@ -576,6 +682,8 @@ def delete_expense(report_id, item_id):
             report_id=report.id
         )
     )
+
+
 # --------------------------------------------------
 # ARCHIVE EXPENSE REPORT
 # --------------------------------------------------
@@ -647,6 +755,8 @@ def restore_report(report_id):
     flash("Expense report restored successfully.", "success")
 
     return redirect(url_for("employee.dashboard"))
+
+
 # --------------------------------------------------
 # VIEW ARCHIVED EXPENSE REPORTS
 # --------------------------------------------------

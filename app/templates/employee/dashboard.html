@@ -31,7 +31,7 @@
 
         <div class="sidebar-label">EXPENSES</div>
 
-        <a href="#" class="nav-link">
+        <a href="{{ url_for('employee.dashboard') }}" class="nav-link">
             <span>▤</span> My Reports
         </a>
 
@@ -167,16 +167,145 @@
 
         </section>
 
-        <!-- Recent Reports -->
+        <!-- Expense Reports -->
         <section class="reports-section">
 
             <div class="section-heading">
                 <div>
-                    <h3>Recent Expense Reports</h3>
-                    <p>Your latest expense submissions</p>
+                    <h3>Expense Reports</h3>
+                    <p>Search, filter and manage your expense reports</p>
                 </div>
             </div>
 
+            <!-- Search and Filter Form -->
+            <form method="GET"
+                  action="{{ url_for('employee.dashboard') }}"
+                  class="row g-3 align-items-end mb-4">
+
+                <div class="col-lg-4 col-md-6">
+                    <label for="search" class="form-label fw-semibold">
+                        Search Reports
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="search"
+                        name="q"
+                        placeholder="Enter report title..."
+                        value="{{ search_query }}"
+                    >
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <label for="status" class="form-label fw-semibold">
+                        Status
+                    </label>
+
+                    <select class="form-select" id="status" name="status">
+                        <option value="all"
+                            {% if selected_status == "all" %}selected{% endif %}>
+                            All Statuses
+                        </option>
+
+                        <option value="draft"
+                            {% if selected_status == "draft" %}selected{% endif %}>
+                            Draft
+                        </option>
+
+                        <option value="submitted"
+                            {% if selected_status == "submitted" %}selected{% endif %}>
+                            Submitted
+                        </option>
+
+                        <option value="approved"
+                            {% if selected_status == "approved" %}selected{% endif %}>
+                            Approved
+                        </option>
+
+                        <option value="paid"
+                            {% if selected_status == "paid" %}selected{% endif %}>
+                            Paid
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="sort" class="form-label fw-semibold">
+                        Sort By
+                    </label>
+
+                    <select class="form-select" id="sort" name="sort">
+                        <option value="newest"
+                            {% if selected_sort == "newest" %}selected{% endif %}>
+                            Newest First
+                        </option>
+
+                        <option value="oldest"
+                            {% if selected_sort == "oldest" %}selected{% endif %}>
+                            Oldest First
+                        </option>
+
+                        <option value="amount_high"
+                            {% if selected_sort == "amount_high" %}selected{% endif %}>
+                            Highest Amount
+                        </option>
+
+                        <option value="amount_low"
+                            {% if selected_sort == "amount_low" %}selected{% endif %}>
+                            Lowest Amount
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-1 col-md-6">
+                    <label for="per_page" class="form-label fw-semibold">
+                        Show
+                    </label>
+
+                    <select class="form-select" id="per_page" name="per_page">
+                        <option value="5"
+                            {% if per_page == 5 %}selected{% endif %}>
+                            5
+                        </option>
+
+                        <option value="10"
+                            {% if per_page == 10 %}selected{% endif %}>
+                            10
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-2 col-md-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Apply
+                    </button>
+
+                    <a href="{{ url_for('employee.dashboard') }}"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </form>
+
+            <!-- Results Information -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                <small class="text-secondary">
+                    Showing {{ recent_reports|length }}
+                    of {{ reports_pagination.total }} matching report(s)
+                </small>
+
+                {% if search_query or selected_status != "all" %}
+                    <small class="text-primary">
+                        Filters are currently applied
+                    </small>
+                {% endif %}
+
+            </div>
+
+            <!-- Reports Table -->
             <div class="table-responsive">
 
                 <table class="table align-middle">
@@ -224,8 +353,10 @@
                         <tr>
                             <td colspan="4" class="empty-state">
                                 <div class="empty-icon">▤</div>
-                                <strong>No expense reports yet</strong>
-                                <p>Your expense reports will appear here.</p>
+                                <strong>No matching expense reports</strong>
+                                <p>
+                                    Try changing your search or filter settings.
+                                </p>
                             </td>
                         </tr>
 
@@ -236,6 +367,69 @@
                 </table>
 
             </div>
+
+            <!-- Pagination -->
+            {% if reports_pagination.pages > 1 %}
+
+            <nav aria-label="Expense report pagination"
+                 class="mt-4">
+
+                <ul class="pagination justify-content-center flex-wrap">
+
+                    <li class="page-item
+                        {% if not reports_pagination.has_prev %}disabled{% endif %}">
+
+                        <a class="page-link"
+                           href="{% if reports_pagination.has_prev %}{{ url_for('employee.dashboard', page=reports_pagination.prev_num, q=search_query, status=selected_status, sort=selected_sort, per_page=per_page) }}{% else %}#{% endif %}">
+                            Previous
+                        </a>
+
+                    </li>
+
+                    {% for page_num in reports_pagination.iter_pages(
+                        left_edge=1,
+                        right_edge=1,
+                        left_current=1,
+                        right_current=1
+                    ) %}
+
+                        {% if page_num %}
+
+                            <li class="page-item
+                                {% if page_num == reports_pagination.page %}active{% endif %}">
+
+                                <a class="page-link"
+                                   href="{{ url_for('employee.dashboard', page=page_num, q=search_query, status=selected_status, sort=selected_sort, per_page=per_page) }}">
+                                    {{ page_num }}
+                                </a>
+
+                            </li>
+
+                        {% else %}
+
+                            <li class="page-item disabled">
+                                <span class="page-link">…</span>
+                            </li>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                    <li class="page-item
+                        {% if not reports_pagination.has_next %}disabled{% endif %}">
+
+                        <a class="page-link"
+                           href="{% if reports_pagination.has_next %}{{ url_for('employee.dashboard', page=reports_pagination.next_num, q=search_query, status=selected_status, sort=selected_sort, per_page=per_page) }}{% else %}#{% endif %}">
+                            Next
+                        </a>
+
+                    </li>
+
+                </ul>
+
+            </nav>
+
+            {% endif %}
 
         </section>
 
