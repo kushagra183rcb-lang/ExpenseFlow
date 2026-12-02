@@ -66,9 +66,6 @@ def synchronize_stale_alerts():
         days=STALE_REPORT_DAYS
     )
 
-    # Find reports assigned to this approver
-    # that have been pending for at least 3 days.
-
     stale_reports = (
         ExpenseReport.query
         .join(
@@ -92,8 +89,6 @@ def synchronize_stale_alerts():
 
     changed = False
 
-    # Create alerts for stale reports if they do not exist.
-
     for report in stale_reports:
 
         alert = ReportAlert.query.filter_by(
@@ -112,9 +107,6 @@ def synchronize_stale_alerts():
 
             changed = True
 
-    # Remove alerts for reports that are no longer stale
-    # or are no longer eligible for approval.
-
     existing_alerts = ReportAlert.query.filter_by(
         approver_id=current_user.id
     ).all()
@@ -129,9 +121,6 @@ def synchronize_stale_alerts():
 
     if changed:
         db.session.commit()
-
-    # Return alerts that are currently visible.
-    # Dismissed alerts reappear after 24 hours.
 
     visible_alerts = (
         ReportAlert.query
@@ -196,9 +185,9 @@ def dashboard():
 
     require_approver()
 
-    # Synchronize stale alerts whenever the dashboard loads.
-
     stale_alerts = synchronize_stale_alerts()
+
+    # Pending reports awaiting approval.
 
     pending_reports = (
         ExpenseReport.query
@@ -214,7 +203,28 @@ def dashboard():
         )
     )
 
-    # Search
+    # Approved reports awaiting Finance forwarding.
+
+    approved_reports = (
+        ExpenseReport.query
+        .join(
+            ReportApprover,
+            ReportApprover.report_id == ExpenseReport.id
+        )
+        .filter(
+            ReportApprover.approver_id == current_user.id,
+            ExpenseReport.status == "approved",
+            ExpenseReport.archived_at.is_(None),
+            ExpenseReport.owner_id != current_user.id
+        )
+        .order_by(
+            ExpenseReport.approved_at.desc(),
+            ExpenseReport.id.desc()
+        )
+        .all()
+    )
+
+    # Search.
 
     search_query = request.args.get(
         "q", ""
@@ -228,7 +238,7 @@ def dashboard():
             )
         )
 
-    # Status restriction
+    # Status restriction.
 
     selected_status = request.args.get(
         "status", "submitted"
@@ -237,7 +247,7 @@ def dashboard():
     if selected_status != "submitted":
         selected_status = "submitted"
 
-    # Sorting
+    # Sorting.
 
     selected_sort = request.args.get(
         "sort", "newest"
@@ -281,7 +291,7 @@ def dashboard():
             ExpenseReport.id.asc()
         )
 
-    # Page size
+    # Page size.
 
     try:
 
@@ -296,7 +306,7 @@ def dashboard():
     if per_page not in [5, 10]:
         per_page = 5
 
-    # Page number
+    # Page number.
 
     try:
 
@@ -311,7 +321,7 @@ def dashboard():
     if page < 1:
         page = 1
 
-    # Pagination
+    # Pagination.
 
     reports_pagination = pending_reports.paginate(
         page=page,
@@ -324,6 +334,7 @@ def dashboard():
     return render_template(
         "approver/dashboard.html",
         pending_reports=pending_reports,
+        approved_reports=approved_reports,
         reports_pagination=reports_pagination,
         search_query=search_query,
         selected_status=selected_status,
@@ -359,8 +370,6 @@ def dismiss_stale_alert(alert_id):
         days=STALE_REPORT_DAYS
     )
 
-    # Check whether the report is still eligible.
-
     if (
         report.status != "submitted"
         or report.archived_at is not None
@@ -380,8 +389,6 @@ def dismiss_stale_alert(alert_id):
         return redirect(
             url_for("approver.dashboard")
         )
-
-    # Dismiss the alert for 24 hours.
 
     alert.dismissed_at = now
 
@@ -429,13 +436,9 @@ def export_approved_reports_csv():
         .all()
     )
 
-    # Create CSV in memory.
-
     output = io.StringIO(newline="")
 
     writer = csv.writer(output)
-
-    # CSV column headings.
 
     writer.writerow([
         "Report ID",
@@ -445,8 +448,6 @@ def export_approved_reports_csv():
         "Submission Date",
         "Approval Date"
     ])
-
-    # Add report data.
 
     for report in reports:
 
@@ -474,8 +475,6 @@ def export_approved_reports_csv():
             submission_date,
             approval_date
         ])
-
-    # Prepare downloadable response.
 
     response = make_response(
         "\ufeff" + output.getvalue()
@@ -513,8 +512,6 @@ def bulk_action():
         "report_ids"
     )
 
-    # Validate action.
-
     if action not in ["approve", "reject"]:
 
         flash(
@@ -526,8 +523,6 @@ def bulk_action():
             url_for("approver.dashboard")
         )
 
-    # Validate selected reports.
-
     if not selected_ids:
 
         flash(
@@ -538,8 +533,6 @@ def bulk_action():
         return redirect(
             url_for("approver.dashboard")
         )
-
-    # Rejection reason is mandatory.
 
     reason = request.form.get(
         "reason", ""
@@ -555,8 +548,6 @@ def bulk_action():
         return redirect(
             url_for("approver.dashboard")
         )
-
-    # Convert IDs to integers and remove duplicates.
 
     try:
 
@@ -585,8 +576,6 @@ def bulk_action():
 
         for report_id in report_ids:
 
-            # Confirm report assignment.
-
             assignment = ReportApprover.query.filter_by(
                 report_id=report_id,
                 approver_id=current_user.id
@@ -596,8 +585,6 @@ def bulk_action():
 
                 skipped += 1
                 continue
-
-            # Only active submitted reports can be processed.
 
             report = ExpenseReport.query.filter_by(
                 id=report_id,
@@ -630,8 +617,6 @@ def bulk_action():
 
                 history_reason = reason
 
-            # Record individual decision.
-
             history_entry = ReportHistory(
                 report_id=report.id,
                 actor_id=current_user.id,
@@ -645,8 +630,6 @@ def bulk_action():
             successful += 1
 
         db.session.commit()
-
-        # Display individual outcomes.
 
         if successful > 0:
 
@@ -850,6 +833,88 @@ def reject_report(report_id):
                 "approver.review_report",
                 report_id=report.id
             )
+        )
+
+    return redirect(
+        url_for("approver.dashboard")
+    )
+
+
+# --------------------------------------------------
+# FORWARD APPROVED REPORT TO FINANCE
+# --------------------------------------------------
+
+@approver.route(
+    "/reports/<int:report_id>/forward-to-finance",
+    methods=["POST"]
+)
+@login_required
+def forward_to_finance(report_id):
+
+    require_approver()
+
+    # Verify that the current approver is assigned
+    # to this report.
+
+    assignment = ReportApprover.query.filter_by(
+        report_id=report_id,
+        approver_id=current_user.id
+    ).first()
+
+    if not assignment:
+        abort(403)
+
+    # Retrieve the approved, active report.
+
+    report = ExpenseReport.query.filter_by(
+        id=report_id,
+        status="approved",
+        archived_at=None
+    ).first_or_404()
+
+    # Prevent an approver from forwarding their own report.
+
+    if report.owner_id == current_user.id:
+        abort(403)
+
+    try:
+
+        old_status = report.status
+
+        # Update Finance forwarding information.
+
+        report.status = "forwarded_to_finance"
+
+        report.forwarded_to_finance_at = utc_now()
+
+        report.forwarded_by_id = current_user.id
+
+        # Record the status transition.
+
+        history_entry = ReportHistory(
+            report_id=report.id,
+            actor_id=current_user.id,
+            old_status=old_status,
+            new_status="forwarded_to_finance",
+            reason="Report forwarded to Finance for payment."
+        )
+
+        db.session.add(history_entry)
+
+        db.session.commit()
+
+        flash(
+            f"Report #{report.id} has been forwarded to Finance successfully.",
+            "success"
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        flash(
+            "Could not forward this report to Finance. Please try again.",
+            "danger"
         )
 
     return redirect(

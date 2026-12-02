@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -136,13 +137,34 @@
             margin-top: 12px;
             color: #7f1d1d;
         }
+
+        .history-info-box {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 12px;
+            color: #1e3a8a;
+        }
+
+        .history-payment-box {
+            background: #ecfdf5;
+            border-left: 4px solid #059669;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 12px;
+            color: #065f46;
+        }
+
     </style>
+
 </head>
 
 <body>
 
 <nav class="navbar navbar-dark">
     <div class="container">
+
         <a class="navbar-brand fw-bold"
            href="{{ url_for('employee.dashboard') }}">
             ExpenseFlow
@@ -152,8 +174,10 @@
            class="btn btn-outline-light btn-sm">
             Back to Dashboard
         </a>
+
     </div>
 </nav>
+
 
 <div class="container page-container">
 
@@ -162,29 +186,43 @@
 
         <div>
             <h2 class="page-title">Expense Report Details</h2>
+
             <p class="text-secondary mb-0">
                 View and manage your expense report.
             </p>
         </div>
 
         <span class="status-badge">
-            {{ report.status|capitalize }}
+            {{ report.status|replace('_', ' ')|title }}
         </span>
 
     </div>
 
+
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
+
         {% if messages %}
+
             {% for category, message in messages %}
+
                 <div class="alert alert-{{ category }} alert-dismissible fade show">
+
                     {{ message }}
-                    <button type="button" class="btn-close"
-                            data-bs-dismiss="alert"></button>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+
                 </div>
+
             {% endfor %}
+
         {% endif %}
+
     {% endwith %}
+
 
     <!-- Report Information -->
     <div class="detail-card">
@@ -227,12 +265,13 @@
             <div class="col-md-6">
                 <div class="detail-label">Current Status</div>
                 <div class="detail-value">
-                    {{ report.status|capitalize }}
+                    {{ report.status|replace('_', ' ')|title }}
                 </div>
             </div>
 
         </div>
     </div>
+
 
     <!-- Expense Items -->
     <div class="detail-card">
@@ -241,19 +280,23 @@
 
             <div>
                 <h4 class="section-title mb-1">Expense Items</h4>
+
                 <p class="text-secondary mb-0">
                     Individual expenses included in this report.
                 </p>
             </div>
 
             {% if report.status == "draft" %}
+
                 <a href="{{ url_for('employee.add_expense', report_id=report.id) }}"
                    class="btn btn-primary">
                     + Add Expense
                 </a>
+
             {% endif %}
 
         </div>
+
 
         {% if report.items %}
 
@@ -262,6 +305,7 @@
                 <table class="table table-hover align-middle">
 
                     <thead class="table-light">
+
                         <tr>
                             <th>Expense Date</th>
                             <th>Category</th>
@@ -271,14 +315,18 @@
                             {% if report.status == "draft" %}
                                 <th>Actions</th>
                             {% endif %}
+
                         </tr>
+
                     </thead>
+
 
                     <tbody>
 
                         {% for item in report.items %}
 
                             <tr>
+
                                 <td>
                                     {{ item.expense_date.strftime('%d %b %Y') }}
                                 </td>
@@ -294,7 +342,9 @@
                                 </td>
 
                                 {% if report.status == "draft" %}
+
                                     <td>
+
                                         <div class="d-flex gap-2">
 
                                             <a href="{{ url_for(
@@ -324,7 +374,9 @@
                                             </form>
 
                                         </div>
+
                                     </td>
+
                                 {% endif %}
 
                             </tr>
@@ -340,6 +392,7 @@
         {% else %}
 
             <div class="empty-state">
+
                 <div class="empty-icon">▤</div>
 
                 <h5>No expense items added yet</h5>
@@ -347,21 +400,25 @@
                 <p>
                     Start adding individual expenses to this report.
                 </p>
+
             </div>
 
         {% endif %}
 
     </div>
 
+
     <!-- Total Amount -->
     <div class="total-card d-flex justify-content-between align-items-center flex-wrap gap-3">
 
         <div>
+
             <div class="detail-label">Total Report Amount</div>
 
             <div class="total-amount">
                 ₹{{ "%.2f"|format(report.total_amount|float) }}
             </div>
+
         </div>
 
         <a href="{{ url_for('employee.dashboard') }}"
@@ -370,6 +427,7 @@
         </a>
 
     </div>
+
 
     <!-- Submit for Approval -->
     {% if report.status == "draft" %}
@@ -408,6 +466,7 @@
 
     {% endif %}
 
+
     <!-- Archive Report -->
     {% if report.status != "submitted" and not report.archived_at %}
 
@@ -438,8 +497,10 @@
 
     {% endif %}
 
+
     <!-- REPORT DISCUSSION -->
     {% include "discussion/_comments.html" %}
+
 
     <!-- REPORT HISTORY TIMELINE -->
     <div class="detail-card mt-4">
@@ -449,8 +510,9 @@
         </h4>
 
         <p class="text-secondary mb-4">
-            Track all submission and approval decisions made on this report.
+            Track all submission, approval, forwarding and payment activities.
         </p>
+
 
         {% if report.history %}
 
@@ -462,23 +524,40 @@
 
                         <div class="timeline-dot"></div>
 
+
+                        <!-- History Heading -->
                         <div class="timeline-heading">
 
                             {% if entry.new_status == "submitted" %}
+
                                 Report Submitted
 
                             {% elif entry.new_status == "approved" %}
+
                                 Report Approved
 
                             {% elif entry.new_status == "draft" and entry.old_status == "submitted" %}
+
                                 Report Rejected
 
+                            {% elif entry.new_status == "forwarded_to_finance" %}
+
+                                Report Forwarded to Finance
+
+                            {% elif entry.new_status == "paid" %}
+
+                                Payment Completed
+
                             {% else %}
+
                                 Report Status Updated
+
                             {% endif %}
 
                         </div>
 
+
+                        <!-- Actor and Date -->
                         <div class="timeline-meta mt-1">
 
                             By:
@@ -490,31 +569,82 @@
 
                         </div>
 
+
+                        <!-- Status Transition -->
                         <div class="mt-2">
 
                             <span class="badge text-bg-secondary">
-                                {{ entry.old_status|capitalize if entry.old_status else "Created" }}
+                                {{ entry.old_status|replace('_', ' ')|title if entry.old_status else "Created" }}
                             </span>
 
                             <span class="text-secondary mx-1">→</span>
 
                             <span class="badge text-bg-primary">
-                                {{ entry.new_status|capitalize }}
+                                {{ entry.new_status|replace('_', ' ')|title }}
                             </span>
 
                         </div>
 
+
+                        <!-- History Reason / Details -->
                         {% if entry.reason %}
 
-                            <div class="reason-box">
+                            {% if entry.new_status == "draft" and entry.old_status == "submitted" %}
 
-                                <strong>Rejection Reason</strong>
+                                <!-- Rejection Details -->
+                                <div class="reason-box">
 
-                                <p class="mb-0 mt-1">
-                                    {{ entry.reason }}
-                                </p>
+                                    <strong>Rejection Reason</strong>
 
-                            </div>
+                                    <p class="mb-0 mt-1">
+                                        {{ entry.reason }}
+                                    </p>
+
+                                </div>
+
+
+                            {% elif entry.new_status == "forwarded_to_finance" %}
+
+                                <!-- Finance Forwarding Details -->
+                                <div class="history-info-box">
+
+                                    <strong>Forwarding Details</strong>
+
+                                    <p class="mb-0 mt-1">
+                                        {{ entry.reason }}
+                                    </p>
+
+                                </div>
+
+
+                            {% elif entry.new_status == "paid" %}
+
+                                <!-- Payment Details -->
+                                <div class="history-payment-box">
+
+                                    <strong>Payment Details</strong>
+
+                                    <p class="mb-0 mt-1">
+                                        {{ entry.reason }}
+                                    </p>
+
+                                </div>
+
+
+                            {% else %}
+
+                                <!-- Other History Details -->
+                                <div class="history-info-box">
+
+                                    <strong>Additional Information</strong>
+
+                                    <p class="mb-0 mt-1">
+                                        {{ entry.reason }}
+                                    </p>
+
+                                </div>
+
+                            {% endif %}
 
                         {% endif %}
 
@@ -527,11 +657,13 @@
         {% else %}
 
             <div class="empty-state">
+
                 <h5>No history available</h5>
 
                 <p class="mb-0">
                     Report activity will appear here when a status changes.
                 </p>
+
             </div>
 
         {% endif %}
@@ -539,6 +671,7 @@
     </div>
 
 </div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 

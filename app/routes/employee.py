@@ -71,6 +71,84 @@ def dashboard():
     ).scalar()
 
     # --------------------------------------------------
+    # EXPENSE CATEGORY ANALYTICS
+    # --------------------------------------------------
+
+    category_rows = (
+        db.session.query(
+            ExpenseItem.category,
+            func.sum(ExpenseItem.amount).label("total")
+        )
+        .join(
+            ExpenseReport,
+            ExpenseReport.id == ExpenseItem.report_id
+        )
+        .filter(
+            ExpenseReport.owner_id == current_user.id,
+            ExpenseReport.archived_at.is_(None)
+        )
+        .group_by(ExpenseItem.category)
+        .order_by(func.sum(ExpenseItem.amount).desc())
+        .all()
+    )
+
+    category_labels = [
+        row.category for row in category_rows
+    ]
+
+    category_values = [
+        float(row.total) for row in category_rows
+    ]
+
+    # --------------------------------------------------
+    # MONTHLY EXPENSE ANALYTICS
+    # --------------------------------------------------
+
+    monthly_rows = (
+        db.session.query(
+            func.year(ExpenseItem.expense_date).label("year"),
+            func.month(ExpenseItem.expense_date).label("month"),
+            func.sum(ExpenseItem.amount).label("total")
+        )
+        .join(
+            ExpenseReport,
+            ExpenseReport.id == ExpenseItem.report_id
+        )
+        .filter(
+            ExpenseReport.owner_id == current_user.id,
+            ExpenseReport.archived_at.is_(None)
+        )
+        .group_by(
+            func.year(ExpenseItem.expense_date),
+            func.month(ExpenseItem.expense_date)
+        )
+        .order_by(
+            func.year(ExpenseItem.expense_date),
+            func.month(ExpenseItem.expense_date)
+        )
+        .all()
+    )
+
+    month_names = [
+        "January", "February", "March",
+        "April", "May", "June",
+        "July", "August", "September",
+        "October", "November", "December"
+    ]
+
+    # Display the latest six months containing expenses.
+    monthly_rows = monthly_rows[-6:]
+
+    monthly_labels = [
+        f"{month_names[int(row.month) - 1]} {row.year}"
+        for row in monthly_rows
+    ]
+
+    monthly_values = [
+        float(row.total) for row in monthly_rows
+    ]
+
+    # --------------------------------------------------
     # SEARCH, FILTER AND SORT
     # --------------------------------------------------
 
@@ -186,7 +264,13 @@ def dashboard():
         search_query=search_query,
         selected_status=selected_status,
         selected_sort=selected_sort,
-        per_page=per_page
+        per_page=per_page,
+
+        # Analytics data
+        category_labels=category_labels,
+        category_values=category_values,
+        monthly_labels=monthly_labels,
+        monthly_values=monthly_values
     )
 
 

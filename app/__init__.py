@@ -11,13 +11,22 @@ login_manager = LoginManager()
 csrf = CSRFProtect()
 
 
+# --------------------------------------------------
+# USER LOADER
+# --------------------------------------------------
+
 @login_manager.user_loader
 def load_user(user_id):
     from app.models import User
     return db.session.get(User, int(user_id))
 
 
+# --------------------------------------------------
+# APPLICATION FACTORY
+# --------------------------------------------------
+
 def create_app():
+
     app = Flask(__name__)
 
     app.config.from_object("config.Config")
@@ -35,12 +44,14 @@ def create_app():
     from app.routes.employee import employee
     from app.routes.approver import approver
     from app.routes.discussion import discussion
+    from app.routes.finance import finance
 
     # Register blueprints
     app.register_blueprint(auth)
     app.register_blueprint(employee)
     app.register_blueprint(approver)
     app.register_blueprint(discussion)
+    app.register_blueprint(finance)
 
     # Import database models
     from app import models

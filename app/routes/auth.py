@@ -31,6 +31,9 @@ auth = Blueprint("auth", __name__)
 
 def get_dashboard_url(user):
 
+    if user.role == "finance":
+        return url_for("finance.dashboard")
+
     if user.role == "approver":
         return url_for("approver.dashboard")
 
@@ -99,6 +102,7 @@ def register():
                 form=form
             )
 
+        # Public registration can create employees only.
         user = User(
             name=name,
             email=email,
@@ -140,7 +144,7 @@ def register():
 def login():
 
     if current_user.is_authenticated:
-        return redirect(url_for("auth.home"))
+        return redirect(get_dashboard_url(current_user))
 
     form = LoginForm()
 
@@ -183,7 +187,6 @@ def login():
 @login_required
 def logout():
 
-    # Clear previous flash messages
     get_flashed_messages()
 
     logout_user()

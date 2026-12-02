@@ -117,6 +117,19 @@
             white-space: nowrap;
             font-weight: 600;
         }
+
+        .approved-badge {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .finance-card {
+            border-left: 5px solid #198754;
+        }
     </style>
 </head>
 
@@ -228,11 +241,11 @@
             <div class="stat-card">
 
                 <div class="stat-label">
-                    Review Queue
+                    Approved Awaiting Finance
                 </div>
 
-                <div class="stat-value" style="font-size: 23px;">
-                    Active
+                <div class="stat-value">
+                    {{ approved_reports|length }}
                 </div>
 
             </div>
@@ -273,16 +286,13 @@
                 <table class="table table-hover align-middle mb-0">
 
                     <thead class="table-light">
-
                         <tr>
                             <th>Report</th>
                             <th>Employee</th>
                             <th>Submitted On</th>
                             <th>Action</th>
                         </tr>
-
                     </thead>
-
 
                     <tbody>
 
@@ -308,11 +318,9 @@
 
                                 </td>
 
-
                                 <td>
                                     {{ alert.report.owner.name }}
                                 </td>
-
 
                                 <td>
 
@@ -323,7 +331,6 @@
                                     </div>
 
                                 </td>
-
 
                                 <td>
 
@@ -378,8 +385,163 @@
     {% endif %}
 
 
+    <!-- APPROVED REPORTS AWAITING FINANCE -->
+    <div class="content-card finance-card mb-4">
 
-    <!-- Pending Reports -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+            <div>
+
+                <h4 class="section-title mb-1">
+                    Approved Reports — Awaiting Finance
+                </h4>
+
+                <p class="text-secondary mb-0">
+                    Forward your approved reports to Finance for payment processing.
+                </p>
+
+            </div>
+
+            <span class="badge text-bg-success">
+                {{ approved_reports|length }} Awaiting Forwarding
+            </span>
+
+        </div>
+
+
+        {% if approved_reports %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Report ID</th>
+                            <th>Report Title</th>
+                            <th>Employee</th>
+                            <th>Total Amount</th>
+                            <th>Approved On</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for report in approved_reports %}
+
+                            <tr>
+
+                                <td>
+                                    #{{ report.id }}
+                                </td>
+
+
+                                <td class="fw-semibold">
+
+                                    <a href="{{ url_for(
+                                        'approver.review_report',
+                                        report_id=report.id
+                                    ) }}"
+                                       class="report-link">
+
+                                        {{ report.title }}
+
+                                    </a>
+
+                                </td>
+
+
+                                <td>
+                                    {{ report.owner.name }}
+                                </td>
+
+
+                                <td>
+                                    ₹{{ "%.2f"|format(report.total_amount|float) }}
+                                </td>
+
+
+                                <td>
+
+                                    {% if report.approved_at %}
+
+                                        {{ report.approved_at.strftime("%d %b %Y, %I:%M %p") }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <td>
+
+                                    <span class="approved-badge">
+                                        Approved
+                                    </span>
+
+                                </td>
+
+
+                                <td>
+
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'approver.forward_to_finance',
+                                              report_id=report.id
+                                          ) }}"
+                                          onsubmit="return confirm('Are you sure you want to forward this report to Finance?');">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="{{ csrf_token() }}">
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-success">
+
+                                            Forward to Finance
+
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+
+                <h5>No approved reports awaiting forwarding</h5>
+
+                <p class="mb-0">
+                    Once you approve an expense report, it will appear here.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- PENDING REPORTS -->
     <div class="content-card">
 
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
@@ -655,7 +817,6 @@
 
                             <tr>
 
-                                <!-- Select All -->
                                 <th>
 
                                     <label class="d-flex align-items-center gap-2 select-all-label">
@@ -884,6 +1045,7 @@
 <script>
 
     // Select or deselect all reports on the current page.
+
     const selectAllCheckbox = document.getElementById("selectAll");
 
     const reportCheckboxes = document.querySelectorAll(".report-select");
@@ -904,6 +1066,7 @@
 
 
     // Keep Select All synchronized with individual checkboxes.
+
     reportCheckboxes.forEach(function (checkbox) {
 
         checkbox.addEventListener("change", function () {
@@ -923,6 +1086,7 @@
 
 
     // Set the selected bulk action.
+
     function setBulkAction(action) {
 
         document.getElementById(
@@ -933,6 +1097,7 @@
 
 
     // Display rejection reason field.
+
     function showRejectReason() {
 
         const selectedReports = Array.from(reportCheckboxes).filter(
@@ -957,6 +1122,7 @@
 
 
     // Validate bulk action before submission.
+
     function validateBulkAction() {
 
         const selectedReports = Array.from(reportCheckboxes).filter(

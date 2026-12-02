@@ -1,9 +1,9 @@
 
 from datetime import datetime, timezone
-from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
 
 from app import db
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
 
 
 def utc_now():
@@ -14,12 +14,20 @@ class User(UserMixin, db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    email = db.Column(db.String(150), unique=True, nullable=False, index=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="employee")
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
+    # Password management
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+    # Relationships
     reports = db.relationship(
         "ExpenseReport",
         back_populates="owner",
@@ -28,49 +36,92 @@ class User(UserMixin, db.Model):
 
     assignments = db.relationship(
         "ReportApprover",
-        back_populates="approver",
-        foreign_keys="ReportApprover.approver_id"
+        back_populates="approver"
     )
 
-    def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
+    forwarded_reports = db.relationship(
+        "ExpenseReport",
+        back_populates="forwarded_by",
+        foreign_keys="ExpenseReport.forwarded_by_id"
+    )
 
-    def check_password(self, password):
-        return check_password_hash(self.password_hash, password)
+    paid_reports = db.relationship(
+        "ExpenseReport",
+        back_populates="paid_by",
+        foreign_keys="ExpenseReport.paid_by_id"
+    )
 
 
 class ExpenseReport(db.Model):
     __tablename__ = "expense_reports"
 
     id = db.Column(db.Integer, primary_key=True)
+
     owner_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id"),
-        nullable=False,
-        index=True
+        nullable=False
     )
 
     title = db.Column(db.String(200), nullable=False)
     start_date = db.Column(db.Date, nullable=False)
     end_date = db.Column(db.Date, nullable=False)
 
-    status = db.Column(db.String(20), nullable=False, default="draft", index=True)
+    status = db.Column(
+        db.String(30),
+        nullable=False,
+        default="draft"
+    )
 
-    # This value will only be calculated and updated by the server.
-    total_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    total_amount = db.Column(
+        db.Numeric(12, 2),
+        nullable=False,
+        default=0
+    )
 
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now)
     updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now)
 
     submitted_at = db.Column(db.DateTime)
     approved_at = db.Column(db.DateTime)
+
+    # Finance workflow fields
+    forwarded_to_finance_at = db.Column(db.DateTime)
+
+    forwarded_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id")
+    )
+
     paid_at = db.Column(db.DateTime)
+
+    paid_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id")
+    )
+
+    payment_reference = db.Column(db.String(120))
+    payment_remarks = db.Column(db.Text)
+
     archived_at = db.Column(db.DateTime)
 
+    # Relationships
     owner = db.relationship(
         "User",
         back_populates="reports",
         foreign_keys=[owner_id]
+    )
+
+    forwarded_by = db.relationship(
+        "User",
+        back_populates="forwarded_reports",
+        foreign_keys=[forwarded_by_id]
+    )
+
+    paid_by = db.relationship(
+        "User",
+        back_populates="paid_reports",
+        foreign_keys=[paid_by_id]
     )
 
     items = db.relationship(
@@ -88,14 +139,12 @@ class ExpenseReport(db.Model):
     history = db.relationship(
         "ReportHistory",
         back_populates="report",
-        order_by="ReportHistory.created_at",
         cascade="all, delete-orphan"
     )
 
     comments = db.relationship(
         "ReportComment",
         back_populates="report",
-        order_by="ReportComment.created_at",
         cascade="all, delete-orphan"
     )
 
@@ -105,18 +154,10 @@ class ExpenseReport(db.Model):
         cascade="all, delete-orphan"
     )
 
-    def calculate_total(self):
-        """Calculate the report total from its expense items."""
-        from decimal import Decimal
-
-        return sum(
-            (item.amount for item in self.items),
-            Decimal("0.00")
-        )
-
     def update_total(self):
-        """Server-side total update."""
-        self.total_amount = self.calculate_total()
+        self.total_amount = sum(
+            (item.amount or 0) for item in self.items
+        )
 
 
 class ExpenseItem(db.Model):
@@ -127,17 +168,16 @@ class ExpenseItem(db.Model):
     report_id = db.Column(
         db.Integer,
         db.ForeignKey("expense_reports.id"),
-        nullable=False,
-        index=True
+        nullable=False
     )
 
     expense_date = db.Column(db.Date, nullable=False)
     amount = db.Column(db.Numeric(12, 2), nullable=False)
-    category = db.Column(db.String(50), nullable=False)
-    description = db.Column(db.String(500), nullable=False)
-    receipt_path = db.Column(db.String(500))
+    category = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    receipt_path = db.Column(db.String(255))
 
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
     report = db.relationship(
         "ExpenseReport",
@@ -162,7 +202,7 @@ class ReportApprover(db.Model):
         nullable=False
     )
 
-    assigned_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    assigned_at = db.Column(db.DateTime, default=utc_now)
 
     report = db.relationship(
         "ExpenseReport",
@@ -191,8 +231,7 @@ class ReportHistory(db.Model):
     report_id = db.Column(
         db.Integer,
         db.ForeignKey("expense_reports.id"),
-        nullable=False,
-        index=True
+        nullable=False
     )
 
     actor_id = db.Column(
@@ -201,11 +240,11 @@ class ReportHistory(db.Model):
         nullable=False
     )
 
-    old_status = db.Column(db.String(20))
-    new_status = db.Column(db.String(20), nullable=False)
+    old_status = db.Column(db.String(30))
+    new_status = db.Column(db.String(30))
     reason = db.Column(db.Text)
 
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
     report = db.relationship(
         "ExpenseReport",
@@ -223,8 +262,7 @@ class ReportComment(db.Model):
     report_id = db.Column(
         db.Integer,
         db.ForeignKey("expense_reports.id"),
-        nullable=False,
-        index=True
+        nullable=False
     )
 
     user_id = db.Column(
@@ -234,7 +272,7 @@ class ReportComment(db.Model):
     )
 
     comment = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
     report = db.relationship(
         "ExpenseReport",
