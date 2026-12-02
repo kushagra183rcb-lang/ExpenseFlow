@@ -1,4 +1,7 @@
 
+import csv
+import io
+
 from flask import (
     Blueprint,
     render_template,
@@ -6,8 +9,10 @@ from flask import (
     redirect,
     url_for,
     flash,
-    request
+    request,
+    make_response
 )
+
 from flask_login import login_required, current_user
 
 from app import db
@@ -17,6 +22,7 @@ from app.models import (
     ReportHistory,
     utc_now
 )
+
 from app.routes.forms import RejectReportForm
 
 
@@ -73,8 +79,6 @@ def dashboard():
 
     require_approver()
 
-    # Base query: only submitted reports assigned
-    # to the currently logged-in approver.
     pending_reports = (
         ExpenseReport.query
         .join(
@@ -89,10 +93,7 @@ def dashboard():
         )
     )
 
-    # --------------------------------------------------
-    # SEARCH
-    # --------------------------------------------------
-
+    # Search
     search_query = request.args.get("q", "").strip()
 
     if search_query:
@@ -100,21 +101,13 @@ def dashboard():
             ExpenseReport.title.ilike(f"%{search_query}%")
         )
 
-    # --------------------------------------------------
-    # STATUS FILTER
-    # --------------------------------------------------
-
-    # The current approver queue contains only submitted
-    # reports. Keep this restriction for workflow security.
+    # Status restriction
     selected_status = request.args.get("status", "submitted")
 
     if selected_status != "submitted":
         selected_status = "submitted"
 
-    # --------------------------------------------------
-    # SORTING
-    # --------------------------------------------------
-
+    # Sorting
     selected_sort = request.args.get("sort", "newest")
 
     allowed_sorts = [
@@ -155,10 +148,7 @@ def dashboard():
             ExpenseReport.id.asc()
         )
 
-    # --------------------------------------------------
-    # PAGE SIZE
-    # --------------------------------------------------
-
+    # Page size
     try:
         per_page = int(request.args.get("per_page", 5))
     except (TypeError, ValueError):
@@ -167,10 +157,7 @@ def dashboard():
     if per_page not in [5, 10]:
         per_page = 5
 
-    # --------------------------------------------------
-    # PAGE NUMBER
-    # --------------------------------------------------
-
+    # Page number
     try:
         page = int(request.args.get("page", 1))
     except (TypeError, ValueError):
@@ -179,10 +166,7 @@ def dashboard():
     if page < 1:
         page = 1
 
-    # --------------------------------------------------
-    # PAGINATION
-    # --------------------------------------------------
-
+    # Pagination
     reports_pagination = pending_reports.paginate(
         page=page,
         per_page=per_page,
@@ -200,6 +184,240 @@ def dashboard():
         selected_sort=selected_sort,
         per_page=per_page
     )
+
+
+# --------------------------------------------------
+# EXPORT APPROVED BUT UNPAID REPORTS TO CSV
+# --------------------------------------------------
+
+@approver.route("/reports/export-csv")
+@login_required
+def export_approved_reports_csv():
+
+    require_approver()
+
+    # Get only approved reports assigned to this approver.
+    # Paid reports are excluded because their status is "paid".
+
+    reports = (
+        ExpenseReport.query
+        .join(
+            ReportApprover,
+            ReportApprover.report_id == ExpenseReport.id
+        )
+        .filter(
+            ReportApprover.approver_id == current_user.id,
+            ExpenseReport.status == "approved",
+            ExpenseReport.archived_at.is_(None),
+            ExpenseReport.owner_id != current_user.id
+        )
+        .order_by(ExpenseReport.approved_at.desc())
+        .all()
+    )
+
+    # Create CSV in memory.
+    output = io.StringIO(newline="")
+
+    writer = csv.writer(output)
+
+    # CSV column headings.
+    writer.writerow([
+        "Report ID",
+        "Report Title",
+        "Employee Name",
+        "Total Amount",
+        "Submission Date",
+        "Approval Date"
+    ])
+
+    # Add report data.
+    for report in reports:
+
+        submission_date = (
+            report.submitted_at.strftime("%Y-%m-%d %H:%M:%S")
+            if report.submitted_at
+            else ""
+        )
+
+        approval_date = (
+            report.approved_at.strftime("%Y-%m-%d %H:%M:%S")
+            if report.approved_at
+            else ""
+        )
+
+        writer.writerow([
+            report.id,
+            report.title,
+            report.owner.name,
+            report.total_amount,
+            submission_date,
+            approval_date
+        ])
+
+    # Prepare downloadable response.
+    response = make_response(
+        "\ufeff" + output.getvalue()
+    )
+
+    response.headers["Content-Type"] = (
+        "text/csv; charset=utf-8"
+    )
+
+    response.headers["Content-Disposition"] = (
+        "attachment; filename=approved_unpaid_reports.csv"
+    )
+
+    return response
+
+
+# --------------------------------------------------
+# BULK APPROVE / REJECT EXPENSE REPORTS
+# --------------------------------------------------
+
+@approver.route(
+    "/reports/bulk-action",
+    methods=["POST"]
+)
+@login_required
+def bulk_action():
+
+    require_approver()
+
+    action = request.form.get("action", "").strip()
+
+    selected_ids = request.form.getlist("report_ids")
+
+    # Validate action.
+    if action not in ["approve", "reject"]:
+        flash("Invalid bulk action.", "danger")
+        return redirect(url_for("approver.dashboard"))
+
+    # Validate selected reports.
+    if not selected_ids:
+        flash(
+            "Please select at least one expense report.",
+            "warning"
+        )
+        return redirect(url_for("approver.dashboard"))
+
+    # Rejection reason is mandatory.
+    reason = request.form.get("reason", "").strip()
+
+    if action == "reject" and len(reason) < 5:
+        flash(
+            "Please provide a rejection reason of at least 5 characters.",
+            "danger"
+        )
+        return redirect(url_for("approver.dashboard"))
+
+    # Convert IDs to integers and remove duplicates.
+    try:
+        report_ids = list(dict.fromkeys(
+            int(report_id) for report_id in selected_ids
+        ))
+    except (TypeError, ValueError):
+        flash("Invalid report selection.", "danger")
+        return redirect(url_for("approver.dashboard"))
+
+    successful = 0
+    skipped = 0
+
+    try:
+
+        for report_id in report_ids:
+
+            # Confirm that this report is assigned to
+            # the currently logged-in approver.
+            assignment = ReportApprover.query.filter_by(
+                report_id=report_id,
+                approver_id=current_user.id
+            ).first()
+
+            if not assignment:
+                skipped += 1
+                continue
+
+            # Only active submitted reports can be processed.
+            report = ExpenseReport.query.filter_by(
+                id=report_id,
+                status="submitted",
+                archived_at=None
+            ).first()
+
+            if not report or report.owner_id == current_user.id:
+                skipped += 1
+                continue
+
+            old_status = report.status
+
+            if action == "approve":
+
+                report.status = "approved"
+                report.approved_at = utc_now()
+
+                history_reason = None
+
+            else:
+
+                report.status = "draft"
+                report.submitted_at = None
+                report.approved_at = None
+
+                history_reason = reason
+
+            # Record every report's individual decision.
+            history_entry = ReportHistory(
+                report_id=report.id,
+                actor_id=current_user.id,
+                old_status=old_status,
+                new_status=report.status,
+                reason=history_reason
+            )
+
+            db.session.add(history_entry)
+
+            successful += 1
+
+        db.session.commit()
+
+        # Individual outcomes.
+        if successful > 0:
+
+            action_label = (
+                "approved"
+                if action == "approve"
+                else "rejected"
+            )
+
+            flash(
+                f"{successful} report(s) {action_label} successfully.",
+                "success"
+            )
+
+        if skipped > 0:
+
+            flash(
+                f"{skipped} report(s) were skipped because they were no longer eligible or were not assigned to you.",
+                "warning"
+            )
+
+        if successful == 0 and skipped == 0:
+
+            flash(
+                "No reports were processed.",
+                "warning"
+            )
+
+    except Exception:
+
+        db.session.rollback()
+
+        flash(
+            "A problem occurred while processing the selected reports. No bulk changes were saved.",
+            "danger"
+        )
+
+    return redirect(url_for("approver.dashboard"))
 
 
 # --------------------------------------------------

@@ -94,11 +94,35 @@
             font-size: 14px;
             font-weight: 600;
         }
+
+        .bulk-action-area {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .bulk-reason {
+            display: none;
+        }
+
+        .report-checkbox {
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+        }
+
+        .select-all-label {
+            cursor: pointer;
+            white-space: nowrap;
+            font-weight: 600;
+        }
     </style>
 </head>
 
 <body>
 
+<!-- Navbar -->
 <nav class="navbar navbar-dark">
     <div class="container">
 
@@ -125,6 +149,29 @@
 
 
 <div class="container page-container">
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+
+                <div class="alert alert-{{ category }} alert-dismissible fade show"
+                     role="alert">
+
+                    {{ message }}
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                            aria-label="Close">
+                    </button>
+
+                </div>
+
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
 
     <!-- Dashboard Heading -->
     <div class="mb-4">
@@ -201,6 +248,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
 
             <div>
+
                 <h4 class="section-title mb-1">
                     Reports Awaiting Approval
                 </h4>
@@ -208,11 +256,25 @@
                 <p class="text-secondary mb-0">
                     Search and organize your assigned reports.
                 </p>
+
             </div>
 
-            <span class="badge text-bg-warning">
-                {{ reports_pagination.total }} Pending
-            </span>
+
+            <!-- Export Button and Pending Count -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                <a href="{{ url_for('approver.export_approved_reports_csv') }}"
+                   class="btn btn-outline-success">
+
+                    Export Approved Reports
+
+                </a>
+
+                <span class="badge text-bg-warning">
+                    {{ reports_pagination.total }} Pending
+                </span>
+
+            </div>
 
         </div>
 
@@ -222,7 +284,6 @@
               action="{{ url_for('approver.dashboard') }}"
               class="row g-3 align-items-end mb-4">
 
-            <!-- Search -->
             <div class="col-lg-4 col-md-6">
 
                 <label for="search" class="form-label filter-label">
@@ -241,7 +302,6 @@
             </div>
 
 
-            <!-- Status -->
             <div class="col-lg-2 col-md-6">
 
                 <label for="status" class="form-label filter-label">
@@ -259,7 +319,6 @@
             </div>
 
 
-            <!-- Sorting -->
             <div class="col-lg-3 col-md-6">
 
                 <label for="sort" class="form-label filter-label">
@@ -293,7 +352,6 @@
             </div>
 
 
-            <!-- Page Size -->
             <div class="col-lg-1 col-md-6">
 
                 <label for="per_page" class="form-label filter-label">
@@ -317,7 +375,6 @@
             </div>
 
 
-            <!-- Buttons -->
             <div class="col-lg-2 col-md-12 d-flex gap-2">
 
                 <button type="submit" class="btn btn-primary w-100">
@@ -343,119 +400,252 @@
             </small>
 
             {% if search_query %}
+
                 <small class="text-primary">
                     Search filter applied
                 </small>
+
             {% endif %}
 
         </div>
 
 
-        <!-- Reports Table -->
-        {% if pending_reports %}
+        <!-- Bulk Action Form -->
+        <form
+            method="POST"
+            action="{{ url_for('approver.bulk_action') }}"
+            id="bulkActionForm"
+            onsubmit="return validateBulkAction();"
+        >
 
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle">
-
-                    <thead class="table-light">
-
-                        <tr>
-                            <th>Report ID</th>
-                            <th>Report Title</th>
-                            <th>Employee</th>
-                            <th>Total Amount</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-
-                    </thead>
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
 
 
-                    <tbody>
+            <!-- Bulk Controls -->
+            <div class="bulk-action-area mb-4">
 
-                        {% for report in pending_reports %}
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <div>
+
+                        <strong>Bulk Actions</strong>
+
+                        <div class="small text-secondary">
+                            Select multiple reports to process them together.
+                        </div>
+
+                    </div>
+
+
+                    <div class="d-flex gap-2 flex-wrap">
+
+                        <button
+                            type="submit"
+                            name="action"
+                            value="approve"
+                            class="btn btn-success"
+                            onclick="setBulkAction('approve')"
+                            {% if not pending_reports %}disabled{% endif %}
+                        >
+
+                            Bulk Approve
+
+                        </button>
+
+
+                        <button
+                            type="button"
+                            class="btn btn-danger"
+                            onclick="showRejectReason()"
+                            {% if not pending_reports %}disabled{% endif %}
+                        >
+
+                            Bulk Reject
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Rejection Reason -->
+                <div class="bulk-reason mt-3" id="bulkReason">
+
+                    <label for="reason" class="form-label fw-semibold">
+                        Rejection Reason
+                    </label>
+
+                    <textarea
+                        class="form-control"
+                        id="reason"
+                        name="reason"
+                        rows="3"
+                        maxlength="2000"
+                        placeholder="Enter the reason for rejecting the selected reports..."
+                    ></textarea>
+
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="reject"
+                        class="btn btn-danger mt-3"
+                        onclick="setBulkAction('reject')"
+                    >
+
+                        Confirm Bulk Rejection
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Reports Table -->
+            {% if pending_reports %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
 
                             <tr>
 
-                                <td>
-                                    #{{ report.id }}
-                                </td>
+                                <!-- Select All -->
+                                <th>
 
+                                    <label class="d-flex align-items-center gap-2 select-all-label">
 
-                                <td class="fw-semibold">
+                                        <input
+                                            type="checkbox"
+                                            class="form-check-input report-checkbox"
+                                            id="selectAll"
+                                        >
 
-                                    <a href="{{ url_for(
-                                        'approver.review_report',
-                                        report_id=report.id
-                                    ) }}"
-                                       class="report-link">
+                                        <span>Select All</span>
 
-                                        {{ report.title }}
+                                    </label>
 
-                                    </a>
+                                </th>
 
-                                </td>
-
-
-                                <td>
-                                    {{ report.owner.name }}
-                                </td>
-
-
-                                <td>
-                                    ₹{{ "%.2f"|format(report.total_amount|float) }}
-                                </td>
-
-
-                                <td>
-
-                                    <span class="status-badge">
-                                        Submitted
-                                    </span>
-
-                                </td>
-
-
-                                <td>
-
-                                    <a href="{{ url_for(
-                                        'approver.review_report',
-                                        report_id=report.id
-                                    ) }}"
-                                       class="btn btn-sm btn-primary">
-
-                                        Review
-
-                                    </a>
-
-                                </td>
+                                <th>Report ID</th>
+                                <th>Report Title</th>
+                                <th>Employee</th>
+                                <th>Total Amount</th>
+                                <th>Status</th>
+                                <th>Action</th>
 
                             </tr>
 
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
+                        </thead>
 
 
-        {% else %}
+                        <tbody>
 
-            <div class="empty-state">
+                            {% for report in pending_reports %}
 
-                <h5>No matching pending reports</h5>
+                                <tr>
 
-                <p class="mb-0">
-                    Try changing your search.
-                    Reports assigned to you will appear here when submitted.
-                </p>
+                                    <td>
 
-            </div>
+                                        <input
+                                            type="checkbox"
+                                            class="form-check-input report-checkbox report-select"
+                                            name="report_ids"
+                                            value="{{ report.id }}"
+                                            aria-label="Select report {{ report.id }}"
+                                        >
 
-        {% endif %}
+                                    </td>
+
+
+                                    <td>
+                                        #{{ report.id }}
+                                    </td>
+
+
+                                    <td class="fw-semibold">
+
+                                        <a href="{{ url_for(
+                                            'approver.review_report',
+                                            report_id=report.id
+                                        ) }}"
+                                           class="report-link">
+
+                                            {{ report.title }}
+
+                                        </a>
+
+                                    </td>
+
+
+                                    <td>
+                                        {{ report.owner.name }}
+                                    </td>
+
+
+                                    <td>
+                                        ₹{{ "%.2f"|format(report.total_amount|float) }}
+                                    </td>
+
+
+                                    <td>
+
+                                        <span class="status-badge">
+                                            Submitted
+                                        </span>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <a href="{{ url_for(
+                                            'approver.review_report',
+                                            report_id=report.id
+                                        ) }}"
+                                           class="btn btn-sm btn-primary">
+
+                                            Review
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <h5>No matching pending reports</h5>
+
+                    <p class="mb-0">
+                        Try changing your search.
+                        Reports assigned to you will appear here when submitted.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </form>
 
 
         <!-- Pagination -->
@@ -465,7 +655,6 @@
 
                 <ul class="pagination justify-content-center flex-wrap">
 
-                    <!-- Previous -->
                     <li class="page-item
                         {% if not reports_pagination.has_prev %}disabled{% endif %}">
 
@@ -486,7 +675,6 @@
                     </li>
 
 
-                    <!-- Page Numbers -->
                     {% for page_num in reports_pagination.iter_pages(
                         left_edge=1,
                         right_edge=1,
@@ -526,7 +714,6 @@
                     {% endfor %}
 
 
-                    <!-- Next -->
                     <li class="page-item
                         {% if not reports_pagination.has_next %}disabled{% endif %}">
 
@@ -555,6 +742,145 @@
     </div>
 
 </div>
+
+
+<script>
+
+    // Select or deselect all reports on the current page.
+    const selectAllCheckbox = document.getElementById("selectAll");
+
+    const reportCheckboxes = document.querySelectorAll(".report-select");
+
+    if (selectAllCheckbox) {
+
+        selectAllCheckbox.addEventListener("change", function () {
+
+            reportCheckboxes.forEach(function (checkbox) {
+
+                checkbox.checked = selectAllCheckbox.checked;
+
+            });
+
+        });
+
+    }
+
+
+    // Keep Select All synchronized with individual checkboxes.
+    reportCheckboxes.forEach(function (checkbox) {
+
+        checkbox.addEventListener("change", function () {
+
+            if (selectAllCheckbox) {
+
+                selectAllCheckbox.checked =
+                    Array.from(reportCheckboxes).every(
+                        checkbox => checkbox.checked
+                    );
+
+            }
+
+        });
+
+    });
+
+
+    // Set the selected bulk action.
+    function setBulkAction(action) {
+
+        document.getElementById(
+            "bulkActionForm"
+        ).dataset.action = action;
+
+    }
+
+
+    // Display rejection reason field.
+    function showRejectReason() {
+
+        const selectedReports = Array.from(reportCheckboxes).filter(
+            checkbox => checkbox.checked
+        );
+
+        if (selectedReports.length === 0) {
+
+            alert("Please select at least one report.");
+
+            return;
+
+        }
+
+        const reasonSection = document.getElementById("bulkReason");
+
+        reasonSection.style.display = "block";
+
+        document.getElementById("reason").focus();
+
+    }
+
+
+    // Validate bulk action before submission.
+    function validateBulkAction() {
+
+        const selectedReports = Array.from(reportCheckboxes).filter(
+            checkbox => checkbox.checked
+        );
+
+        if (selectedReports.length === 0) {
+
+            alert("Please select at least one report.");
+
+            return false;
+
+        }
+
+        const action = document.getElementById(
+            "bulkActionForm"
+        ).dataset.action;
+
+        if (!action) {
+
+            return false;
+
+        }
+
+        if (action === "reject") {
+
+            const reason = document.getElementById("reason").value.trim();
+
+            if (reason.length < 5) {
+
+                alert(
+                    "Please enter a rejection reason of at least 5 characters."
+                );
+
+                return false;
+
+            }
+
+            return confirm(
+                "Are you sure you want to reject " +
+                selectedReports.length +
+                " selected report(s)?"
+            );
+
+        }
+
+        if (action === "approve") {
+
+            return confirm(
+                "Are you sure you want to approve " +
+                selectedReports.length +
+                " selected report(s)?"
+            );
+
+        }
+
+        return false;
+
+    }
+
+</script>
 
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
