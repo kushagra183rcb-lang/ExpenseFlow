@@ -1,3 +1,4 @@
+
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -32,10 +33,12 @@ def create_app():
     # Import blueprints
     from app.routes.auth import auth
     from app.routes.employee import employee
+    from app.routes.approver import approver
 
     # Register blueprints
     app.register_blueprint(auth)
     app.register_blueprint(employee)
+    app.register_blueprint(approver)
 
     # Import database models
     from app import models

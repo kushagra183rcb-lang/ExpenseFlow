@@ -7,6 +7,7 @@ from wtforms import (
     DateField,
     DecimalField,
     SelectField,
+    SelectMultipleField,
     TextAreaField
 )
 from wtforms.validators import (
@@ -125,3 +126,33 @@ class ExpenseItemForm(FlaskForm):
     )
 
     submit = SubmitField("Save Expense")
+
+
+class SubmitReportForm(FlaskForm):
+    approver_ids = SelectMultipleField(
+        "Select Approvers",
+        coerce=int,
+        validators=[
+            DataRequired(
+                message="Please select at least one approver."
+            )
+        ]
+    )
+
+    submit = SubmitField("Submit for Approval")
+
+
+class RejectReportForm(FlaskForm):
+    reason = TextAreaField(
+        "Reason for Rejection",
+        validators=[
+            DataRequired(message="A rejection reason is required."),
+            Length(
+                min=5,
+                max=2000,
+                message="The rejection reason must be between 5 and 2000 characters."
+            )
+        ]
+    )
+
+    submit = SubmitField("Reject Report")

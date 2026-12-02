@@ -93,6 +93,52 @@
         .btn-primary:hover {
             background-color: #1d4ed8;
         }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 0 0 28px 25px;
+            border-left: 2px solid #dbeafe;
+        }
+
+        .timeline-item:last-child {
+            border-left: 2px solid transparent;
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -9px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 3px solid #dbeafe;
+        }
+
+        .timeline-heading {
+            color: #172554;
+            font-weight: 700;
+        }
+
+        .timeline-meta {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .reason-box {
+            background: #fff1f2;
+            border-left: 4px solid #dc2626;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 12px;
+            color: #7f1d1d;
+        }
     </style>
 </head>
 
@@ -331,6 +377,143 @@
            class="btn btn-outline-primary">
             Back to Dashboard
         </a>
+
+    </div>
+
+
+    <!-- Submit for Approval -->
+    {% if report.status == "draft" %}
+
+        <div class="detail-card mt-4">
+
+            <h4 class="section-title">Ready to Submit?</h4>
+
+            <p class="text-secondary">
+                Review your expenses and send this report to the selected approvers.
+            </p>
+
+            {% if report.items %}
+
+                <a href="{{ url_for(
+                    'employee.submit_report',
+                    report_id=report.id
+                ) }}"
+                   class="btn btn-success">
+                    Submit for Approval
+                </a>
+
+            {% else %}
+
+                <button class="btn btn-secondary" disabled>
+                    Submit for Approval
+                </button>
+
+                <p class="text-danger small mt-2 mb-0">
+                    Add at least one expense item before submitting.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- REPORT HISTORY TIMELINE -->
+    <div class="detail-card mt-4">
+
+        <h4 class="section-title mb-2">
+            Report History
+        </h4>
+
+        <p class="text-secondary mb-4">
+            Track all submission and approval decisions made on this report.
+        </p>
+
+        {% if report.history %}
+
+            <div class="timeline">
+
+                {% for entry in report.history %}
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-dot"></div>
+
+                        <div class="timeline-heading">
+
+                            {% if entry.new_status == "submitted" %}
+                                Report Submitted
+
+                            {% elif entry.new_status == "approved" %}
+                                Report Approved
+
+                            {% elif entry.new_status == "draft" and entry.old_status == "submitted" %}
+                                Report Rejected
+
+                            {% else %}
+                                Report Status Updated
+                            {% endif %}
+
+                        </div>
+
+                        <div class="timeline-meta mt-1">
+
+                            By:
+                            {{ entry.actor.name if entry.actor else "Unknown User" }}
+
+                            <br>
+
+                            {{ entry.created_at.strftime('%d %B %Y, %I:%M %p') }}
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <span class="badge text-bg-secondary">
+                                {{ entry.old_status|capitalize if entry.old_status else "Created" }}
+                            </span>
+
+                            <span class="text-secondary mx-1">→</span>
+
+                            <span class="badge text-bg-primary">
+                                {{ entry.new_status|capitalize }}
+                            </span>
+
+                        </div>
+
+
+                        {% if entry.reason %}
+
+                            <div class="reason-box">
+
+                                <strong>Rejection Reason</strong>
+
+                                <p class="mb-0 mt-1">
+                                    {{ entry.reason }}
+                                </p>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h5>No history available</h5>
+
+                <p class="mb-0">
+                    Report activity will appear here when a status changes.
+                </p>
+            </div>
+
+        {% endif %}
 
     </div>
 

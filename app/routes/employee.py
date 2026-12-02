@@ -13,8 +13,19 @@ from sqlalchemy import func
 from flask_wtf import FlaskForm
 
 from app import db
-from app.models import ExpenseReport, ExpenseItem
-from app.routes.forms import ExpenseReportForm, ExpenseItemForm
+from app.models import (
+    ExpenseReport,
+    ExpenseItem,
+    User,
+    ReportApprover,
+    ReportHistory,
+    utc_now
+)
+from app.routes.forms import (
+    ExpenseReportForm,
+    ExpenseItemForm,
+    SubmitReportForm
+)
 
 
 employee = Blueprint("employee", __name__, url_prefix="/employee")
@@ -79,6 +90,10 @@ def dashboard():
 @employee.route("/reports/new", methods=["GET", "POST"])
 @login_required
 def create_report():
+
+    if current_user.role != "employee":
+        flash("Only employees can create expense reports.", "danger")
+        return redirect(url_for("approver.dashboard"))
 
     form = ExpenseReportForm()
 
@@ -182,6 +197,141 @@ def report_details(report_id):
         "employee/report_details.html",
         report=report,
         delete_form=delete_form
+    )
+
+
+# --------------------------------------------------
+# SUBMIT EXPENSE REPORT FOR APPROVAL
+# --------------------------------------------------
+
+@employee.route(
+    "/reports/<int:report_id>/submit",
+    methods=["GET", "POST"]
+)
+@login_required
+def submit_report(report_id):
+
+    if current_user.role != "employee":
+        flash("Only employees can submit expense reports.", "danger")
+        return redirect(url_for("approver.dashboard"))
+
+    report = get_owned_report(report_id)
+
+    if report.status != "draft":
+        flash(
+            "Only Draft reports can be submitted.",
+            "warning"
+        )
+        return redirect(
+            url_for("employee.report_details", report_id=report.id)
+        )
+
+    form = SubmitReportForm()
+
+    available_approvers = User.query.filter(
+        User.role == "approver",
+        User.id != current_user.id
+    ).order_by(User.name.asc()).all()
+
+    form.approver_ids.choices = [
+        (approver.id, f"{approver.name} ({approver.email})")
+        for approver in available_approvers
+    ]
+
+    if form.validate_on_submit():
+
+        report.update_total()
+
+        if not report.items:
+            flash(
+                "Add at least one expense before submitting the report.",
+                "danger"
+            )
+
+        elif report.total_amount <= Decimal("0.00"):
+            flash(
+                "The report total must be greater than zero.",
+                "danger"
+            )
+
+        else:
+            selected_ids = form.approver_ids.data
+
+            valid_approvers = User.query.filter(
+                User.id.in_(selected_ids),
+                User.role == "approver",
+                User.id != current_user.id
+            ).all()
+
+            valid_ids = {approver.id for approver in valid_approvers}
+
+            if (
+                not selected_ids
+                or len(selected_ids) != len(set(selected_ids))
+                or valid_ids != set(selected_ids)
+            ):
+                flash(
+                    "One or more selected approvers are invalid. Please select valid approvers.",
+                    "danger"
+                )
+
+            else:
+                try:
+                    old_status = report.status
+
+                    # Replace any previous assignments.
+                    # This supports resubmission after rejection.
+                    for assignment in list(report.approver_assignments):
+                        db.session.delete(assignment)
+
+                    db.session.flush()
+
+                    for approver in valid_approvers:
+                        assignment = ReportApprover(
+                            report_id=report.id,
+                            approver_id=approver.id
+                        )
+                        db.session.add(assignment)
+
+                    report.status = "submitted"
+                    report.submitted_at = utc_now()
+
+                    history_entry = ReportHistory(
+                        report_id=report.id,
+                        actor_id=current_user.id,
+                        old_status=old_status,
+                        new_status="submitted",
+                        reason=None
+                    )
+
+                    db.session.add(history_entry)
+                    db.session.commit()
+
+                    flash(
+                        "Your expense report has been submitted for approval.",
+                        "success"
+                    )
+
+                    return redirect(
+                        url_for(
+                            "employee.report_details",
+                            report_id=report.id
+                        )
+                    )
+
+                except Exception:
+                    db.session.rollback()
+
+                    flash(
+                        "Could not submit the report. Please try again.",
+                        "danger"
+                    )
+
+    return render_template(
+        "employee/submit_report.html",
+        form=form,
+        report=report,
+        available_approvers=available_approvers
     )
 
 

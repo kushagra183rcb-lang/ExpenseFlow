@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Review Report | ExpenseFlow</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        body {
+            background-color: #f4f7fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .navbar {
+            background-color: #172554;
+        }
+
+        .page-container {
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        .page-title, .section-title {
+            color: #172554;
+            font-weight: 700;
+        }
+
+        .detail-card {
+            background: white;
+            border-radius: 14px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+        }
+
+        .detail-label {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .detail-value {
+            color: #172554;
+            font-weight: 600;
+            font-size: 17px;
+            overflow-wrap: anywhere;
+        }
+
+        .total-card {
+            background: #eff6ff;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .total-amount {
+            color: #2563eb;
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .decision-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+            height: 100%;
+        }
+
+        .decision-title {
+            color: #172554;
+            font-weight: 700;
+        }
+
+        .btn-approve {
+            background-color: #15803d;
+            color: white;
+            border: none;
+        }
+
+        .btn-approve:hover {
+            background-color: #166534;
+            color: white;
+        }
+
+        .btn-reject {
+            background-color: #dc2626;
+            color: white;
+            border: none;
+        }
+
+        .btn-reject:hover {
+            background-color: #b91c1c;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 15px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+    <div class="container">
+
+        <a class="navbar-brand fw-bold"
+           href="{{ url_for('approver.dashboard') }}">
+            ExpenseFlow
+        </a>
+
+        <a href="{{ url_for('approver.dashboard') }}"
+           class="btn btn-outline-light btn-sm">
+            Back to Dashboard
+        </a>
+
+    </div>
+</nav>
+
+
+<div class="container page-container">
+
+    <!-- Page Heading -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+
+        <div>
+            <h2 class="page-title">Review Expense Report</h2>
+
+            <p class="text-secondary mb-0">
+                Examine the submitted expenses before making a decision.
+            </p>
+        </div>
+
+        <span class="status-badge">
+            {{ report.status|capitalize }}
+        </span>
+
+    </div>
+
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+
+    <!-- Report Information -->
+    <div class="detail-card">
+
+        <h4 class="section-title mb-4">Report Information</h4>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+                <div class="detail-label">Report Title</div>
+                <div class="detail-value">{{ report.title }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Report ID</div>
+                <div class="detail-value">#{{ report.id }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Employee</div>
+                <div class="detail-value">{{ report.owner.name }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Employee Email</div>
+                <div class="detail-value">{{ report.owner.email }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Expense Period</div>
+                <div class="detail-value">
+                    {{ report.start_date.strftime('%d %B %Y') }}
+                    –
+                    {{ report.end_date.strftime('%d %B %Y') }}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Submitted On</div>
+                <div class="detail-value">
+                    {% if report.submitted_at %}
+                        {{ report.submitted_at.strftime('%d %B %Y, %I:%M %p') }}
+                    {% else %}
+                        Not available
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Created On</div>
+                <div class="detail-value">
+                    {{ report.created_at.strftime('%d %B %Y') }}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-label">Current Status</div>
+                <div class="detail-value">
+                    {{ report.status|capitalize }}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Expense Items -->
+    <div class="detail-card">
+
+        <h4 class="section-title mb-2">Expense Breakdown</h4>
+
+        <p class="text-secondary mb-4">
+            Review each expense submitted by the employee.
+        </p>
+
+        {% if report.items %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Expense Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in report.items %}
+
+                            <tr>
+                                <td>{{ loop.index }}</td>
+
+                                <td>
+                                    {{ item.expense_date.strftime('%d %b %Y') }}
+                                </td>
+
+                                <td>
+                                    {{ item.category|replace('_', ' ')|title }}
+                                </td>
+
+                                <td>{{ item.description }}</td>
+
+                                <td class="text-end fw-semibold">
+                                    ₹{{ "%.2f"|format(item.amount|float) }}
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h5>No expense items found</h5>
+
+                <p class="mb-0">
+                    This report does not contain any expense items.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Total Amount -->
+    <div class="total-card d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+        <div>
+            <div class="detail-label">
+                Total Reimbursement Requested
+            </div>
+
+            <div class="total-amount">
+                ₹{{ "%.2f"|format(report.total_amount|float) }}
+            </div>
+        </div>
+
+        <a href="{{ url_for('approver.dashboard') }}"
+           class="btn btn-outline-primary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+
+    <!-- Approval Decision -->
+    <div class="detail-card mt-4">
+
+        <h4 class="section-title mb-2">
+            Approval Decision
+        </h4>
+
+        <p class="text-secondary mb-4">
+            Review the submitted report carefully before taking action.
+        </p>
+
+
+        <div class="row g-4">
+
+            <!-- APPROVE -->
+            <div class="col-md-6">
+
+                <div class="decision-card">
+
+                    <h5 class="decision-title">
+                        Approve Report
+                    </h5>
+
+                    <p class="text-secondary">
+                        Approving this report changes its status to Approved.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'approver.approve_report',
+                              report_id=report.id
+                          ) }}"
+                          onsubmit="return confirm('Are you sure you want to approve this expense report?');">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="btn btn-approve w-100">
+                            Approve Report
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+
+            <!-- REJECT -->
+            <div class="col-md-6">
+
+                <div class="decision-card">
+
+                    <h5 class="decision-title">
+                        Reject Report
+                    </h5>
+
+                    <p class="text-secondary">
+                        Provide a reason so the employee understands what needs correction.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'approver.reject_report',
+                              report_id=report.id
+                          ) }}">
+
+                        {{ reject_form.hidden_tag() }}
+
+                        <div class="mb-3">
+
+                            {{ reject_form.reason(
+                                class="form-control",
+                                rows="4",
+                                placeholder="Explain why this report is being rejected..."
+                            ) }}
+
+                            {% for error in reject_form.reason.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-reject w-100">
+                            Reject Report
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

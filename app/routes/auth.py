@@ -1,3 +1,4 @@
+
 import re
 
 from flask import (
@@ -5,7 +6,8 @@ from flask import (
     render_template,
     redirect,
     url_for,
-    flash
+    flash,
+    get_flashed_messages
 )
 
 from flask_login import (
@@ -23,17 +25,35 @@ from app.routes.forms import RegistrationForm, LoginForm
 auth = Blueprint("auth", __name__)
 
 
-# Home Route
+# --------------------------------------------------
+# ROLE-BASED DASHBOARD REDIRECTION
+# --------------------------------------------------
+
+def get_dashboard_url(user):
+
+    if user.role == "approver":
+        return url_for("approver.dashboard")
+
+    return url_for("employee.dashboard")
+
+
+# --------------------------------------------------
+# HOME ROUTE
+# --------------------------------------------------
+
 @auth.route("/")
 def home():
 
     if current_user.is_authenticated:
-        return redirect(url_for("employee.dashboard"))
+        return redirect(get_dashboard_url(current_user))
 
     return redirect(url_for("auth.login"))
 
 
-# Registration Route
+# --------------------------------------------------
+# REGISTRATION ROUTE
+# --------------------------------------------------
+
 @auth.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -54,7 +74,11 @@ def register():
         )
 
         if not re.fullmatch(email_pattern, email):
-            flash("Please enter a valid email address.", "danger")
+            flash(
+                "Please enter a valid email address.",
+                "danger"
+            )
+
             return render_template(
                 "auth/register.html",
                 form=form
@@ -108,7 +132,10 @@ def register():
     )
 
 
-# Login Route
+# --------------------------------------------------
+# LOGIN ROUTE
+# --------------------------------------------------
+
 @auth.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -135,7 +162,7 @@ def login():
                 "success"
             )
 
-            return redirect(url_for("auth.home"))
+            return redirect(get_dashboard_url(user))
 
         flash(
             "Invalid email or password.",
@@ -148,10 +175,16 @@ def login():
     )
 
 
-# Logout Route
+# --------------------------------------------------
+# LOGOUT ROUTE
+# --------------------------------------------------
+
 @auth.route("/logout", methods=["POST"])
 @login_required
 def logout():
+
+    # Clear previous flash messages
+    get_flashed_messages()
 
     logout_user()
 
@@ -163,7 +196,10 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-# Account Route
+# --------------------------------------------------
+# ACCOUNT ROUTE
+# --------------------------------------------------
+
 @auth.route("/account")
 @login_required
 def account():
