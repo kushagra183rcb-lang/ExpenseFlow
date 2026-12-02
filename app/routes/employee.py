@@ -6,7 +6,8 @@ from flask import (
     render_template,
     redirect,
     url_for,
-    flash
+    flash,
+    abort
 )
 from flask_login import login_required, current_user
 from sqlalchemy import func
@@ -574,4 +575,97 @@ def delete_expense(report_id, item_id):
             "employee.report_details",
             report_id=report.id
         )
+    )
+# --------------------------------------------------
+# ARCHIVE EXPENSE REPORT
+# --------------------------------------------------
+
+@employee.route("/reports/<int:report_id>/archive", methods=["POST"])
+@login_required
+def archive_report(report_id):
+
+    if current_user.role != "employee":
+        abort(403)
+
+    form = FlaskForm()
+
+    if not form.validate_on_submit():
+        flash("Invalid request. Please try again.", "danger")
+        return redirect(url_for("employee.dashboard"))
+
+    report = ExpenseReport.query.filter_by(
+        id=report_id,
+        owner_id=current_user.id,
+        archived_at=None
+    ).first_or_404()
+
+    if report.status == "submitted":
+        flash(
+            "Submitted reports cannot be archived.",
+            "warning"
+        )
+        return redirect(
+            url_for("employee.report_details", report_id=report.id)
+        )
+
+    report.archived_at = utc_now()
+
+    db.session.commit()
+
+    flash("Expense report archived successfully.", "success")
+
+    return redirect(url_for("employee.dashboard"))
+
+
+# --------------------------------------------------
+# RESTORE EXPENSE REPORT
+# --------------------------------------------------
+
+@employee.route("/reports/<int:report_id>/restore", methods=["POST"])
+@login_required
+def restore_report(report_id):
+
+    if current_user.role != "employee":
+        abort(403)
+
+    form = FlaskForm()
+
+    if not form.validate_on_submit():
+        flash("Invalid request. Please try again.", "danger")
+        return redirect(url_for("employee.dashboard"))
+
+    report = ExpenseReport.query.filter(
+        ExpenseReport.id == report_id,
+        ExpenseReport.owner_id == current_user.id,
+        ExpenseReport.archived_at.isnot(None)
+    ).first_or_404()
+
+    report.archived_at = None
+
+    db.session.commit()
+
+    flash("Expense report restored successfully.", "success")
+
+    return redirect(url_for("employee.dashboard"))
+# --------------------------------------------------
+# VIEW ARCHIVED EXPENSE REPORTS
+# --------------------------------------------------
+
+@employee.route("/archived-reports")
+@login_required
+def archived_reports():
+
+    if current_user.role != "employee":
+        abort(403)
+
+    reports = ExpenseReport.query.filter(
+        ExpenseReport.owner_id == current_user.id,
+        ExpenseReport.archived_at.isnot(None)
+    ).order_by(
+        ExpenseReport.archived_at.desc()
+    ).all()
+
+    return render_template(
+        "employee/archived_reports.html",
+        reports=reports
     )
