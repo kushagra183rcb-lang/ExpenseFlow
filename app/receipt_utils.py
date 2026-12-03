@@ -1,9 +1,11 @@
 
 import os
 import uuid
+import mimetypes
 
 from flask import current_app
 from werkzeug.datastructures import FileStorage
+from supabase import create_client
 
 
 MAX_RECEIPT_SIZE = 5 * 1024 * 1024  # 5 MB
@@ -16,11 +18,52 @@ ALLOWED_EXTENSIONS = {
 }
 
 
+def get_supabase_client():
+    """
+    Return a cached Supabase client for the current Flask application.
+    """
+
+    if "supabase_client" not in current_app.extensions:
+
+        supabase_url = current_app.config.get("SUPABASE_URL")
+        supabase_key = current_app.config.get(
+            "SUPABASE_SERVICE_KEY"
+        )
+
+        if not supabase_url or not supabase_key:
+            raise RuntimeError(
+                "Supabase configuration is missing. "
+                "Configure SUPABASE_URL and SUPABASE_SERVICE_KEY."
+            )
+
+        current_app.extensions["supabase_client"] = create_client(
+            supabase_url,
+            supabase_key
+        )
+
+    return current_app.extensions["supabase_client"]
+
+
+def get_receipt_bucket():
+    """
+    Return the configured private Supabase Storage bucket.
+    """
+
+    client = get_supabase_client()
+
+    bucket_name = current_app.config.get(
+        "SUPABASE_BUCKET",
+        "expense-receipts"
+    )
+
+    return client.storage.from_(bucket_name)
+
+
 def save_receipt(file):
     """
-    Validate and save an uploaded receipt.
+    Validate and upload an expense receipt to Supabase.
 
-    Returns the generated filename.
+    Returns the generated storage path.
     Returns None if no file was uploaded.
     Raises ValueError if the file is invalid.
     """
@@ -56,7 +99,11 @@ def save_receipt(file):
         raise ValueError("Receipt size must not exceed 5 MB.")
 
     expected_signature = ALLOWED_EXTENSIONS[extension]
-    actual_signature = stream.read(len(expected_signature))
+
+    actual_signature = stream.read(
+        len(expected_signature)
+    )
+
     stream.seek(0)
 
     if actual_signature != expected_signature:
@@ -64,30 +111,54 @@ def save_receipt(file):
             "The file content does not match its extension."
         )
 
-    # Generate a random filename instead of trusting the user's filename.
+    # Generate a unique filename.
     generated_filename = f"{uuid.uuid4().hex}.{extension}"
 
-    # Store receipts in the private instance folder, not in static.
-    receipt_folder = os.path.join(
-        current_app.instance_path,
-        "receipts"
-    )
-
-    os.makedirs(receipt_folder, exist_ok=True)
-
-    destination = os.path.join(
-        receipt_folder,
+    # Determine the content type.
+    content_type = mimetypes.guess_type(
         generated_filename
-    )
+    )[0]
 
-    file.save(destination)
+    if not content_type:
+        content_type = "application/octet-stream"
+
+    # Read validated file content.
+    file_bytes = stream.read()
+
+    if len(file_bytes) != file_size:
+        raise ValueError("Could not read the complete receipt.")
+
+    # Upload to private Supabase Storage.
+    try:
+        bucket = get_receipt_bucket()
+
+        bucket.upload(
+            path=generated_filename,
+            file=file_bytes,
+            file_options={
+                "content-type": content_type,
+                "cache-control": "3600",
+                "upsert": "false"
+            }
+        )
+
+    except Exception as error:
+        current_app.logger.exception(
+            "Supabase receipt upload failed."
+        )
+
+        raise RuntimeError(
+            "Could not upload the receipt. Please try again."
+        ) from error
 
     return generated_filename
 
 
 def delete_receipt(filename):
     """
-    Delete a previously stored receipt safely.
+    Delete a receipt from Supabase Storage.
+
+    The filename must be a simple generated storage filename.
     """
 
     if not filename:
@@ -95,17 +166,19 @@ def delete_receipt(filename):
 
     # Prevent directory traversal.
     if os.path.basename(filename) != filename:
+        current_app.logger.warning(
+            "Rejected invalid receipt storage path."
+        )
         return
 
-    receipt_folder = os.path.join(
-        current_app.instance_path,
-        "receipts"
-    )
+    try:
+        bucket = get_receipt_bucket()
 
-    receipt_path = os.path.join(
-        receipt_folder,
-        filename
-    )
+        bucket.remove([filename])
 
-    if os.path.isfile(receipt_path):
-        os.remove(receipt_path)
+    except Exception:
+        # Log cleanup failures without breaking the main operation.
+        current_app.logger.exception(
+            "Could not delete receipt from Supabase: %s",
+            filename
+        )
