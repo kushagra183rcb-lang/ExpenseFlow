@@ -28,6 +28,7 @@ from app.routes.forms import (
     ExpenseItemForm,
     SubmitReportForm
 )
+from app.receipt_utils import save_receipt, delete_receipt
 
 
 employee = Blueprint("employee", __name__, url_prefix="/employee")
@@ -51,13 +52,11 @@ def require_employee_role():
 @login_required
 def dashboard():
 
-    # Base query: current employee's active reports.
     reports = ExpenseReport.query.filter_by(
         owner_id=current_user.id,
         archived_at=None
     )
 
-    # Dashboard statistics (independent of filters).
     total_reports = reports.count()
     draft_reports = reports.filter_by(status="draft").count()
     pending_reports = reports.filter_by(status="submitted").count()
@@ -80,9 +79,7 @@ def dashboard():
         ExpenseReport.archived_at.is_(None)
     ).scalar()
 
-    # --------------------------------------------------
     # EXPENSE CATEGORY ANALYTICS
-    # --------------------------------------------------
 
     category_rows = (
         db.session.query(
@@ -110,9 +107,7 @@ def dashboard():
         float(row.total) for row in category_rows
     ]
 
-    # --------------------------------------------------
     # MONTHLY EXPENSE ANALYTICS
-    # --------------------------------------------------
 
     monthly_rows = (
         db.session.query(
@@ -146,7 +141,6 @@ def dashboard():
         "October", "November", "December"
     ]
 
-    # Display the latest six months containing expenses.
     monthly_rows = monthly_rows[-6:]
 
     monthly_labels = [
@@ -158,12 +152,9 @@ def dashboard():
         float(row.total) for row in monthly_rows
     ]
 
-    # --------------------------------------------------
     # SEARCH, FILTER AND SORT
-    # --------------------------------------------------
 
     search_query = request.args.get("q", "").strip()
-
     selected_status = request.args.get("status", "all")
 
     allowed_statuses = [
@@ -189,7 +180,6 @@ def dashboard():
     if selected_sort not in allowed_sorts:
         selected_sort = "newest"
 
-    # Number of reports displayed per page.
     try:
         per_page = int(request.args.get("per_page", 5))
     except (TypeError, ValueError):
@@ -198,7 +188,6 @@ def dashboard():
     if per_page not in [5, 10]:
         per_page = 5
 
-    # Current page number.
     try:
         page = int(request.args.get("page", 1))
     except (TypeError, ValueError):
@@ -207,50 +196,39 @@ def dashboard():
     if page < 1:
         page = 1
 
-    # Search reports by title.
     if search_query:
         reports = reports.filter(
             ExpenseReport.title.ilike(f"%{search_query}%")
         )
 
-    # Filter reports by status.
     if selected_status != "all":
-        reports = reports.filter_by(
-            status=selected_status
-        )
+        reports = reports.filter_by(status=selected_status)
 
-    # Sort reports.
     if selected_sort == "newest":
-
         reports = reports.order_by(
             ExpenseReport.created_at.desc(),
             ExpenseReport.id.desc()
         )
 
     elif selected_sort == "oldest":
-
         reports = reports.order_by(
             ExpenseReport.created_at.asc(),
             ExpenseReport.id.asc()
         )
 
     elif selected_sort == "amount_high":
-
         reports = reports.order_by(
             ExpenseReport.total_amount.desc(),
             ExpenseReport.id.desc()
         )
 
     elif selected_sort == "amount_low":
-
         reports = reports.order_by(
             ExpenseReport.total_amount.asc(),
             ExpenseReport.id.asc()
         )
 
-    # --------------------------------------------------
     # PAGINATION
-    # --------------------------------------------------
 
     reports_pagination = reports.paginate(
         page=page,
@@ -275,8 +253,6 @@ def dashboard():
         selected_status=selected_status,
         selected_sort=selected_sort,
         per_page=per_page,
-
-        # Analytics data
         category_labels=category_labels,
         category_values=category_values,
         monthly_labels=monthly_labels,
@@ -387,7 +363,6 @@ def report_is_editable(report):
 def report_details(report_id):
 
     report = get_owned_report(report_id)
-
     delete_form = FlaskForm()
 
     return render_template(
@@ -472,8 +447,6 @@ def submit_report(report_id):
                 try:
                     old_status = report.status
 
-                    # Replace any previous assignments.
-                    # This supports resubmission after rejection.
                     for assignment in list(report.approver_assignments):
                         db.session.delete(assignment)
 
@@ -529,7 +502,7 @@ def submit_report(report_id):
 
 
 # --------------------------------------------------
-# ADD EXPENSE ITEM
+# ADD EXPENSE ITEM WITH OPTIONAL RECEIPT
 # --------------------------------------------------
 
 @employee.route(
@@ -574,13 +547,20 @@ def add_expense(report_id):
             )
 
         else:
+            saved_receipt = None
+
             try:
+                # Save receipt only if the employee selected a file.
+                if form.receipt.data and form.receipt.data.filename:
+                    saved_receipt = save_receipt(form.receipt.data)
+
                 item = ExpenseItem(
                     report_id=report.id,
                     expense_date=expense_date,
                     amount=amount,
                     category=category,
-                    description=description
+                    description=description,
+                    receipt_path=saved_receipt
                 )
 
                 db.session.add(item)
@@ -589,7 +569,10 @@ def add_expense(report_id):
                 report.update_total()
                 db.session.commit()
 
-                flash("Expense added successfully!", "success")
+                flash(
+                    "Expense added successfully!",
+                    "success"
+                )
 
                 return redirect(
                     url_for(
@@ -598,8 +581,19 @@ def add_expense(report_id):
                     )
                 )
 
+            except ValueError as error:
+                db.session.rollback()
+
+                if saved_receipt:
+                    delete_receipt(saved_receipt)
+
+                flash(str(error), "danger")
+
             except Exception:
                 db.session.rollback()
+
+                if saved_receipt:
+                    delete_receipt(saved_receipt)
 
                 flash(
                     "Could not add the expense. Please try again.",
@@ -614,7 +608,7 @@ def add_expense(report_id):
 
 
 # --------------------------------------------------
-# EDIT EXPENSE ITEM
+# EDIT EXPENSE ITEM AND REPLACE RECEIPT
 # --------------------------------------------------
 
 @employee.route(
@@ -664,16 +658,33 @@ def edit_expense(report_id, item_id):
             )
 
         else:
+            new_receipt = None
+            old_receipt = item.receipt_path
+
             try:
+                # Upload a replacement only if a new file was selected.
+                if form.receipt.data and form.receipt.data.filename:
+                    new_receipt = save_receipt(form.receipt.data)
+
                 item.expense_date = expense_date
                 item.amount = amount
                 item.category = category
                 item.description = description
 
+                if new_receipt:
+                    item.receipt_path = new_receipt
+
                 report.update_total()
                 db.session.commit()
 
-                flash("Expense updated successfully!", "success")
+                # Delete the old file only after the database commit succeeds.
+                if new_receipt and old_receipt:
+                    delete_receipt(old_receipt)
+
+                flash(
+                    "Expense updated successfully!",
+                    "success"
+                )
 
                 return redirect(
                     url_for(
@@ -682,8 +693,19 @@ def edit_expense(report_id, item_id):
                     )
                 )
 
+            except ValueError as error:
+                db.session.rollback()
+
+                if new_receipt:
+                    delete_receipt(new_receipt)
+
+                flash(str(error), "danger")
+
             except Exception:
                 db.session.rollback()
+
+                if new_receipt:
+                    delete_receipt(new_receipt)
 
                 flash(
                     "Could not update the expense. Please try again.",
@@ -706,7 +728,7 @@ def edit_expense(report_id, item_id):
 
 
 # --------------------------------------------------
-# DELETE EXPENSE ITEM
+# DELETE EXPENSE ITEM AND ITS RECEIPT
 # --------------------------------------------------
 
 @employee.route(
@@ -732,6 +754,8 @@ def delete_expense(report_id, item_id):
 
     if delete_form.validate_on_submit():
 
+        receipt_to_delete = item.receipt_path
+
         try:
             db.session.delete(item)
             db.session.flush()
@@ -746,7 +770,14 @@ def delete_expense(report_id, item_id):
 
             db.session.commit()
 
-            flash("Expense deleted successfully!", "success")
+            # Delete receipt after successful database commit.
+            if receipt_to_delete:
+                delete_receipt(receipt_to_delete)
+
+            flash(
+                "Expense deleted successfully!",
+                "success"
+            )
 
         except Exception:
             db.session.rollback()
@@ -803,7 +834,10 @@ def archive_report(report_id):
 
     db.session.commit()
 
-    flash("Expense report archived successfully.", "success")
+    flash(
+        "Expense report archived successfully.",
+        "success"
+    )
 
     return redirect(url_for("employee.dashboard"))
 
@@ -832,7 +866,10 @@ def restore_report(report_id):
 
     db.session.commit()
 
-    flash("Expense report restored successfully.", "success")
+    flash(
+        "Expense report restored successfully.",
+        "success"
+    )
 
     return redirect(url_for("employee.dashboard"))
 

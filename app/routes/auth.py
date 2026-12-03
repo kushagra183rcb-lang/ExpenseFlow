@@ -41,6 +41,17 @@ def get_dashboard_url(user):
 
 
 # --------------------------------------------------
+# SUPPORTED LOGIN PORTALS
+# --------------------------------------------------
+
+LOGIN_ROLES = {
+    "employee": "Employee",
+    "approver": "Approver",
+    "finance": "Finance"
+}
+
+
+# --------------------------------------------------
 # HOME ROUTE
 # --------------------------------------------------
 
@@ -137,15 +148,44 @@ def register():
 
 
 # --------------------------------------------------
-# LOGIN ROUTE
+# LOGIN ROUTES
 # --------------------------------------------------
 
-@auth.route("/login", methods=["GET", "POST"])
-def login():
+@auth.route(
+    "/login",
+    defaults={"role": None},
+    methods=["GET", "POST"]
+)
+@auth.route(
+    "/login/<role>",
+    methods=["GET", "POST"]
+)
+def login(role):
 
     if current_user.is_authenticated:
         return redirect(get_dashboard_url(current_user))
 
+    # Validate the requested portal.
+    if role is not None and role not in LOGIN_ROLES:
+
+        flash(
+            "Invalid login portal selected.",
+            "danger"
+        )
+
+        return redirect(url_for("auth.login"))
+
+    # Main login page: show portal selection.
+    if role is None:
+
+        return render_template(
+            "auth/login.html",
+            selected_role=None,
+            role_label=None,
+            form=None
+        )
+
+    # Selected portal: display its login form.
     form = LoginForm()
 
     if form.validate_on_submit():
@@ -158,6 +198,23 @@ def login():
         ).first()
 
         if user and user.check_password(password):
+
+            # Verify the database role before login.
+            if user.role != role:
+
+                flash(
+                    f"This account cannot access the "
+                    f"{LOGIN_ROLES[role]} portal. "
+                    f"Please select the correct login portal.",
+                    "danger"
+                )
+
+                return render_template(
+                    "auth/login.html",
+                    selected_role=role,
+                    role_label=LOGIN_ROLES[role],
+                    form=form
+                )
 
             login_user(user)
 
@@ -175,6 +232,8 @@ def login():
 
     return render_template(
         "auth/login.html",
+        selected_role=role,
+        role_label=LOGIN_ROLES[role],
         form=form
     )
 

@@ -8,7 +8,8 @@ from wtforms import (
     DecimalField,
     SelectField,
     SelectMultipleField,
-    TextAreaField
+    TextAreaField,
+    FileField
 )
 from wtforms.validators import (
     DataRequired,
@@ -123,6 +124,10 @@ class ExpenseItemForm(FlaskForm):
             DataRequired(),
             Length(min=3, max=500)
         ]
+    )
+
+    receipt = FileField(
+        "Upload Receipt (PDF, JPG, JPEG or PNG)"
     )
 
     submit = SubmitField("Save Expense")

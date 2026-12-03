@@ -187,14 +187,14 @@
         /* RIGHT PANEL */
 
         .form-panel {
-            padding: 55px 55px 40px;
+            padding: 45px 48px 35px;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
 
         .form-heading {
-            margin-bottom: 34px;
+            margin-bottom: 28px;
         }
 
         .form-heading h2 {
@@ -209,7 +209,89 @@
             font-size: 13px;
             color: #64748b;
             margin-bottom: 0;
+            line-height: 1.7;
         }
+
+        /* PORTAL OPTIONS */
+
+        .portal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .portal-button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            background: #ffffff;
+            text-decoration: none;
+            color: #172554;
+            transition: all 0.2s ease;
+        }
+
+        .portal-button:hover {
+            border-color: #93c5fd;
+            background: #f8fbff;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 18px rgba(37,99,235,0.08);
+            color: #1d4ed8;
+        }
+
+        .portal-icon {
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .employee-icon {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .approver-icon {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .finance-icon {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .portal-details {
+            flex: 1;
+        }
+
+        .portal-details h3 {
+            font-size: 14px;
+            font-weight: 750;
+            margin-bottom: 5px;
+        }
+
+        .portal-details p {
+            font-size: 11px;
+            color: #64748b;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .portal-arrow {
+            font-size: 20px;
+            color: #94a3b8;
+        }
+
+        /* LOGIN FORM */
 
         .form-label {
             color: #334155;
@@ -240,7 +322,7 @@
         }
 
         .form-group {
-            margin-bottom: 21px;
+            margin-bottom: 19px;
         }
 
         .login-button {
@@ -263,11 +345,24 @@
             box-shadow: 0 10px 22px rgba(37,99,235,0.27);
         }
 
+        .back-link {
+            display: inline-block;
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 650;
+            margin-bottom: 22px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
         .register-text {
             text-align: center;
             font-size: 12px;
             color: #64748b;
-            margin-top: 26px;
+            margin-top: 24px;
         }
 
         .register-text a {
@@ -281,8 +376,8 @@
         }
 
         .form-footer {
-            margin-top: 38px;
-            padding-top: 19px;
+            margin-top: 30px;
+            padding-top: 18px;
             border-top: 1px solid #edf1f7;
             text-align: center;
             font-size: 10px;
@@ -294,6 +389,14 @@
             border-radius: 10px;
             border: none;
             margin-bottom: 18px;
+        }
+
+        .portal-note {
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 17px;
+            line-height: 1.6;
         }
 
         /* RESPONSIVE */
@@ -422,17 +525,6 @@
 
         <section class="form-panel">
 
-            <div class="form-heading">
-
-                <h2>Welcome back!</h2>
-
-                <p>
-                    Enter your account details to continue.
-                </p>
-
-            </div>
-
-
             <!-- FLASH MESSAGES -->
 
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -456,71 +548,175 @@
             {% endwith %}
 
 
-            <!-- LOGIN FORM -->
+            {% if selected_role %}
 
-            <form method="POST">
+                <!-- SELECTED PORTAL LOGIN FORM -->
 
-                {{ form.hidden_tag() }}
-
-                <div class="form-group">
-
-                    {{ form.email.label(class="form-label") }}
-
-                    {{ form.email(
-                        class="form-control",
-                        placeholder="you@example.com",
-                        autocomplete="email"
-                    ) }}
-
-                    {% if form.email.errors %}
-                        {% for error in form.email.errors %}
-                            <div class="text-danger small mt-1">
-                                {{ error }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-
-                </div>
-
-
-                <div class="form-group">
-
-                    {{ form.password.label(class="form-label") }}
-
-                    {{ form.password(
-                        class="form-control",
-                        placeholder="Enter your password",
-                        autocomplete="current-password"
-                    ) }}
-
-                    {% if form.password.errors %}
-                        {% for error in form.password.errors %}
-                            <div class="text-danger small mt-1">
-                                {{ error }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-
-                </div>
-
-
-                {{ form.submit(
-                    class="login-button",
-                    value="Sign In to ExpenseFlow"
-                ) }}
-
-            </form>
-
-
-            <div class="register-text">
-
-                Don't have an account?
-
-                <a href="{{ url_for('auth.register') }}">
-                    Create an account
+                <a href="{{ url_for('auth.login') }}" class="back-link">
+                    ← Back to portal selection
                 </a>
 
-            </div>
+                <div class="form-heading">
+
+                    <h2>{{ role_label }} Login</h2>
+
+                    <p>
+                        Enter your {{ role_label|lower }} account credentials
+                        to continue to ExpenseFlow.
+                    </p>
+
+                </div>
+
+                <form method="POST">
+
+                    {{ form.hidden_tag() }}
+
+                    <div class="form-group">
+
+                        {{ form.email.label(class="form-label") }}
+
+                        {{ form.email(
+                            class="form-control",
+                            placeholder="you@example.com",
+                            autocomplete="email",
+                            autofocus=true
+                        ) }}
+
+                        {% if form.email.errors %}
+                            {% for error in form.email.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                    </div>
+
+                    <div class="form-group">
+
+                        {{ form.password.label(class="form-label") }}
+
+                        {{ form.password(
+                            class="form-control",
+                            placeholder="Enter your password",
+                            autocomplete="current-password"
+                        ) }}
+
+                        {% if form.password.errors %}
+                            {% for error in form.password.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                    </div>
+
+                    {{ form.submit(
+                        class="login-button",
+                        value="Sign In to " ~ role_label ~ " Portal"
+                    ) }}
+
+                </form>
+
+                {% if selected_role == "employee" %}
+
+                    <div class="register-text">
+
+                        Don't have an account?
+
+                        <a href="{{ url_for('auth.register') }}">
+                            Create an account
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            {% else %}
+
+                <!-- PORTAL SELECTION SCREEN -->
+
+                <div class="form-heading">
+
+                    <h2>Welcome back!</h2>
+
+                    <p>
+                        Select your account type to access your
+                        ExpenseFlow workspace.
+                    </p>
+
+                </div>
+
+                <div class="portal-list">
+
+                    <a href="{{ url_for('auth.login', role='employee') }}"
+                       class="portal-button">
+
+                        <div class="portal-icon employee-icon">
+                            👤
+                        </div>
+
+                        <div class="portal-details">
+                            <h3>Employee Login</h3>
+                            <p>Submit expenses and track reimbursements</p>
+                        </div>
+
+                        <span class="portal-arrow">›</span>
+
+                    </a>
+
+
+                    <a href="{{ url_for('auth.login', role='approver') }}"
+                       class="portal-button">
+
+                        <div class="portal-icon approver-icon">
+                            ✓
+                        </div>
+
+                        <div class="portal-details">
+                            <h3>Approver Login</h3>
+                            <p>Review, approve and manage expense reports</p>
+                        </div>
+
+                        <span class="portal-arrow">›</span>
+
+                    </a>
+
+
+                    <a href="{{ url_for('auth.login', role='finance') }}"
+                       class="portal-button">
+
+                        <div class="portal-icon finance-icon">
+                            ₹
+                        </div>
+
+                        <div class="portal-details">
+                            <h3>Finance Login</h3>
+                            <p>Manage reimbursements and payment records</p>
+                        </div>
+
+                        <span class="portal-arrow">›</span>
+
+                    </a>
+
+                </div>
+
+                <div class="portal-note">
+                    Secure access for every role in your organization.
+                </div>
+
+                <div class="register-text">
+
+                    New to ExpenseFlow?
+
+                    <a href="{{ url_for('auth.register') }}">
+                        Create an employee account
+                    </a>
+
+                </div>
+
+            {% endif %}
 
 
             <div class="form-footer">

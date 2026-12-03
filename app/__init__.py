@@ -1,9 +1,12 @@
 
+import os
+
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
+
 from datetime import timezone
 from zoneinfo import ZoneInfo
 
@@ -13,21 +16,12 @@ migrate = Migrate()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 
+
 # Indian Standard Time
 IST = ZoneInfo("Asia/Kolkata")
 
 
-# --------------------------------------------------
-# UTC TO IST CONVERSION
-# --------------------------------------------------
-
 def to_ist(value):
-    """
-    Convert a datetime value from UTC to Indian Standard Time.
-
-    Naive datetime values are assumed to be UTC.
-    """
-
     if value is None:
         return None
 
@@ -37,25 +31,29 @@ def to_ist(value):
     return value.astimezone(IST)
 
 
-# --------------------------------------------------
-# USER LOADER
-# --------------------------------------------------
-
 @login_manager.user_loader
 def load_user(user_id):
     from app.models import User
     return db.session.get(User, int(user_id))
 
 
-# --------------------------------------------------
-# APPLICATION FACTORY
-# --------------------------------------------------
-
 def create_app():
 
     app = Flask(__name__)
 
     app.config.from_object("config.Config")
+
+    # Allow up to 6 MB for the complete multipart request.
+    # The receipt utility separately enforces a 5 MB file limit.
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+
+    # Store receipts outside the public static directory.
+    app.config["RECEIPT_FOLDER"] = os.path.join(
+        app.instance_path,
+        "receipts"
+    )
+
+    os.makedirs(app.config["RECEIPT_FOLDER"], exist_ok=True)
 
     # Initialize extensions
     db.init_app(app)
@@ -65,10 +63,7 @@ def create_app():
 
     login_manager.login_view = "auth.login"
 
-    # --------------------------------------------------
-    # JINJA IST FILTERS
-    # --------------------------------------------------
-
+    # IST template filters
     app.jinja_env.filters["ist"] = to_ist
 
     app.jinja_env.filters["ist_format"] = (
@@ -76,27 +71,22 @@ def create_app():
         to_ist(value).strftime(fmt) if value else "—"
     )
 
-    # --------------------------------------------------
-    # IMPORT BLUEPRINTS
-    # --------------------------------------------------
-
+    # Import blueprints
     from app.routes.auth import auth
     from app.routes.employee import employee
     from app.routes.approver import approver
     from app.routes.discussion import discussion
     from app.routes.finance import finance
+    from app.routes.receipts import receipts
 
-    # --------------------------------------------------
-    # REGISTER BLUEPRINTS
-    # --------------------------------------------------
-
+    # Register blueprints
     app.register_blueprint(auth)
     app.register_blueprint(employee)
     app.register_blueprint(approver)
     app.register_blueprint(discussion)
     app.register_blueprint(finance)
+    app.register_blueprint(receipts)
 
-    # Import database models
     from app import models
 
     return app

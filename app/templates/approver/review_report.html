@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +8,6 @@
     <title>Review Report | ExpenseFlow</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
@@ -35,7 +35,6 @@
             margin: 0;
         }
 
-        /* Navbar */
         .navbar {
             background: var(--navy);
             padding: 16px 0;
@@ -52,7 +51,6 @@
             color: #60a5fa;
         }
 
-        /* Main container */
         .page-container {
             max-width: 1150px;
             margin: 38px auto;
@@ -72,7 +70,6 @@
             font-size: 14px;
         }
 
-        /* Detail cards */
         .detail-card {
             background: white;
             border: 1px solid var(--border);
@@ -94,7 +91,6 @@
             font-size: 13px;
         }
 
-        /* Information fields */
         .detail-item {
             background: #f8fafc;
             border: 1px solid #edf1f7;
@@ -124,7 +120,6 @@
             overflow-wrap: anywhere;
         }
 
-        /* Status */
         .status-badge {
             display: inline-block;
             padding: 8px 14px;
@@ -135,7 +130,6 @@
             color: #c2410c;
         }
 
-        /* Expense table */
         .table {
             color: var(--text);
             font-size: 13px;
@@ -168,7 +162,6 @@
             border-bottom: none;
         }
 
-        /* Total amount */
         .total-card {
             background: linear-gradient(120deg, #eff6ff, #f8faff);
             border: 1px solid #dbeafe;
@@ -184,7 +177,6 @@
             letter-spacing: -1px;
         }
 
-        /* Decision cards */
         .decision-card {
             background: white;
             border: 1px solid var(--border);
@@ -234,7 +226,6 @@
             min-height: 44px;
         }
 
-        /* Buttons */
         .btn {
             border-radius: 9px;
             font-size: 12px;
@@ -277,7 +268,6 @@
             transform: translateY(-1px);
         }
 
-        /* Forms */
         .form-control {
             border: 1px solid #dce3ee;
             border-radius: 9px;
@@ -292,7 +282,6 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10) !important;
         }
 
-        /* Empty state */
         .empty-state {
             text-align: center;
             padding: 45px 15px;
@@ -318,14 +307,12 @@
             font-weight: 700;
         }
 
-        /* Alerts */
         .alert {
             border: none;
             border-radius: 11px;
             font-size: 13px;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .page-container {
                 margin: 25px auto;
@@ -353,7 +340,7 @@
             }
 
             .table {
-                min-width: 650px;
+                min-width: 800px;
             }
         }
 
@@ -407,7 +394,7 @@
         </div>
 
         <span class="status-badge">
-            {{ report.status|capitalize }}
+            {{ report.status|replace('_', ' ')|title }}
         </span>
 
     </div>
@@ -526,7 +513,7 @@
                 <div class="detail-item">
                     <div class="detail-label">Current Status</div>
                     <div class="detail-value">
-                        {{ report.status|capitalize }}
+                        {{ report.status|replace('_', ' ')|title }}
                     </div>
                 </div>
             </div>
@@ -545,7 +532,7 @@
             </h4>
 
             <p class="section-description mb-0">
-                Review each expense submitted by the employee.
+                Review each expense and its supporting receipt submitted by the employee.
             </p>
         </div>
 
@@ -563,6 +550,7 @@
                             <th>Category</th>
                             <th>Description</th>
                             <th class="text-end">Amount</th>
+                            <th>Receipt</th>
                         </tr>
                     </thead>
 
@@ -593,6 +581,26 @@
 
                                 <td class="text-end fw-semibold">
                                     ₹{{ "%.2f"|format(item.amount|float) }}
+                                </td>
+
+                                <!-- Receipt -->
+                                <td>
+                                    {% if item.receipt_path %}
+
+                                        <a href="{{ url_for('receipts.view_receipt', item_id=item.id) }}"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="btn btn-sm btn-outline-primary">
+                                            View Receipt
+                                        </a>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            Not uploaded
+                                        </span>
+
+                                    {% endif %}
                                 </td>
 
                             </tr>

@@ -34,7 +34,6 @@
             font-size: 14px;
         }
 
-        /* Navbar */
         .navbar {
             background: var(--navy);
             padding: 16px 0;
@@ -51,7 +50,6 @@
             color: #60a5fa;
         }
 
-        /* Main container */
         .page-container {
             max-width: 850px;
             margin: 42px auto;
@@ -72,7 +70,6 @@
             line-height: 1.7;
         }
 
-        /* Form card */
         .form-card {
             background: white;
             border: 1px solid var(--border);
@@ -103,7 +100,6 @@
             padding: 32px;
         }
 
-        /* Form fields */
         .form-label {
             color: #334155;
             font-size: 12px;
@@ -145,7 +141,6 @@
             border-radius: 0 9px 9px 0;
         }
 
-        /* Validation */
         .field-error {
             color: #dc2626;
             font-size: 11px;
@@ -163,7 +158,17 @@
             margin-top: 7px;
         }
 
-        /* Buttons */
+        .receipt-upload {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 18px;
+        }
+
+        .receipt-upload .form-control {
+            background: white;
+        }
+
         .btn {
             border-radius: 9px;
             font-size: 12px;
@@ -194,7 +199,6 @@
             color: var(--navy);
         }
 
-        /* Report information */
         .report-info {
             background: #eff6ff;
             border: 1px solid #dbeafe;
@@ -218,14 +222,12 @@
             font-weight: 650;
         }
 
-        /* Alerts */
         .alert {
             border: none;
             border-radius: 10px;
             font-size: 12px;
         }
 
-        /* Responsive */
         @media (max-width: 576px) {
             .page-container {
                 margin: 25px auto;
@@ -335,6 +337,7 @@
 
             <!-- Expense Form -->
             <form method="POST"
+                  enctype="multipart/form-data"
                   action="{{ url_for('employee.add_expense', report_id=report.id) }}">
 
                 {{ form.hidden_tag() }}
@@ -435,6 +438,39 @@
                         </div>
 
                     {% endfor %}
+
+                </div>
+
+
+                <!-- Receipt Upload -->
+                <div class="field-group">
+
+                    <label class="form-label">
+                        Upload Expense Receipt
+                        <span class="text-secondary fw-normal">(Optional)</span>
+                    </label>
+
+                    <div class="receipt-upload">
+
+                        {{ form.receipt(
+                            class="form-control",
+                            accept=".pdf,.jpg,.jpeg,.png"
+                        ) }}
+
+                        <div class="field-hint">
+                            Accepted formats: PDF, JPG, JPEG and PNG.
+                            Maximum file size: 5 MB.
+                        </div>
+
+                        {% for error in form.receipt.errors %}
+
+                            <div class="field-error">
+                                {{ error }}
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
 
                 </div>
 

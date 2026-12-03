@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +35,6 @@
             margin: 0;
         }
 
-        /* Navbar */
         .navbar {
             background: var(--navy);
             padding: 16px 0;
@@ -51,7 +51,6 @@
             color: #60a5fa;
         }
 
-        /* Main container */
         .page-container {
             max-width: 1150px;
             margin: 38px auto;
@@ -71,7 +70,6 @@
             font-size: 14px;
         }
 
-        /* Cards */
         .detail-card {
             background: white;
             border: 1px solid var(--border);
@@ -93,7 +91,6 @@
             font-size: 13px;
         }
 
-        /* Information fields */
         .detail-item {
             background: #f8fafc;
             border: 1px solid #edf1f7;
@@ -123,7 +120,6 @@
             overflow-wrap: anywhere;
         }
 
-        /* Status badge */
         .status-badge {
             display: inline-block;
             padding: 8px 14px;
@@ -134,7 +130,6 @@
             color: #c2410c;
         }
 
-        /* Expense table */
         .table {
             color: var(--text);
             font-size: 13px;
@@ -167,7 +162,6 @@
             border-bottom: none;
         }
 
-        /* Total amount */
         .total-card {
             background: linear-gradient(120deg, #eff6ff, #f8faff);
             border: 1px solid #dbeafe;
@@ -183,7 +177,6 @@
             letter-spacing: -1px;
         }
 
-        /* Buttons */
         .btn {
             border-radius: 9px;
             font-size: 12px;
@@ -243,7 +236,6 @@
             color: #475569;
         }
 
-        /* Empty state */
         .empty-state {
             text-align: center;
             padding: 45px 15px;
@@ -273,19 +265,16 @@
             font-size: 13px;
         }
 
-        /* Submit section */
         .submit-card {
             border-left: 5px solid var(--success);
             background: linear-gradient(to right, #f0fdf8, white 25%);
         }
 
-        /* Archive section */
         .archive-card {
             border-left: 5px solid #f59e0b;
             background: linear-gradient(to right, #fffbeb, white 25%);
         }
 
-        /* Timeline */
         .timeline {
             position: relative;
             padding-left: 30px;
@@ -355,14 +344,12 @@
             font-size: 13px;
         }
 
-        /* Alerts */
         .alert {
             border: none;
             border-radius: 11px;
             font-size: 13px;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .page-container {
                 margin: 25px auto;
@@ -386,7 +373,7 @@
             }
 
             .table {
-                min-width: 650px;
+                min-width: 750px;
             }
         }
 
@@ -582,6 +569,7 @@
                             <th>Category</th>
                             <th>Description</th>
                             <th>Amount</th>
+                            <th>Receipt</th>
 
                             {% if report.status == "draft" %}
                                 <th>Actions</th>
@@ -614,6 +602,27 @@
                                 <td class="fw-semibold">
                                     ₹{{ "%.2f"|format(item.amount|float) }}
                                 </td>
+
+                                <!-- Receipt -->
+                                <td>
+                                    {% if item.receipt_path %}
+
+                                        <a href="{{ url_for('receipts.view_receipt', item_id=item.id) }}"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="btn btn-sm btn-outline-primary">
+                                            View Receipt
+                                        </a>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            Not uploaded
+                                        </span>
+
+                                    {% endif %}
+                                </td>
+
 
                                 {% if report.status == "draft" %}
 

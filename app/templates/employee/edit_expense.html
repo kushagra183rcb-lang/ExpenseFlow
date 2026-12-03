@@ -158,6 +158,17 @@
             margin-top: 7px;
         }
 
+        .receipt-upload {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 18px;
+        }
+
+        .receipt-upload .form-control {
+            background: white;
+        }
+
         .btn {
             border-radius: 9px;
             font-size: 12px;
@@ -248,7 +259,6 @@
 
 <body>
 
-<!-- Navbar -->
 <nav class="navbar navbar-dark">
     <div class="container">
 
@@ -268,7 +278,6 @@
 
 <div class="container page-container">
 
-    <!-- Page Heading -->
     <div class="mb-4">
 
         <h2 class="page-title">Edit Expense</h2>
@@ -280,7 +289,6 @@
     </div>
 
 
-    <!-- Form Card -->
     <div class="form-card">
 
         <div class="form-header">
@@ -296,7 +304,6 @@
 
         <div class="form-body">
 
-            <!-- Flash Messages -->
             {% with messages = get_flashed_messages(with_categories=true) %}
 
                 {% if messages %}
@@ -325,6 +332,7 @@
 
             <!-- Edit Expense Form -->
             <form method="POST"
+                  enctype="multipart/form-data"
                   action="{{ url_for('employee.edit_expense', report_id=report.id, item_id=item.id) }}">
 
                 {{ form.hidden_tag() }}
@@ -425,6 +433,76 @@
                         </div>
 
                     {% endfor %}
+
+                </div>
+
+
+                <!-- Existing Receipt -->
+                <div class="field-group">
+
+                    <label class="form-label">
+                        Current Receipt
+                    </label>
+
+                    {% if item.receipt_path %}
+
+                        <div class="receipt-upload">
+
+                            <p class="mb-2">
+                                A receipt is already attached to this expense.
+                            </p>
+
+                            <span class="text-success fw-semibold">
+                                Receipt uploaded
+                            </span>
+
+                            <div class="field-hint">
+                                Upload a new file below to replace the existing receipt.
+                            </div>
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="field-hint">
+                            No receipt is currently attached.
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- Replace / Upload Receipt -->
+                <div class="field-group">
+
+                    <label class="form-label">
+                        Upload or Replace Receipt
+                        <span class="text-secondary fw-normal">(Optional)</span>
+                    </label>
+
+                    <div class="receipt-upload">
+
+                        {{ form.receipt(
+                            class="form-control",
+                            accept=".pdf,.jpg,.jpeg,.png"
+                        ) }}
+
+                        <div class="field-hint">
+                            Accepted formats: PDF, JPG, JPEG and PNG.
+                            Maximum file size: 5 MB.
+                            Leave empty to keep the current receipt.
+                        </div>
+
+                        {% for error in form.receipt.errors %}
+
+                            <div class="field-error">
+                                {{ error }}
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
 
                 </div>
 
