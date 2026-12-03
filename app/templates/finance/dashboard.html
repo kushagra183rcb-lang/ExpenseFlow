@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -766,9 +765,7 @@
 
                                         {% if report.forwarded_to_finance_at %}
 
-                                            {{ report.forwarded_to_finance_at.strftime(
-                                                "%d %b %Y, %I:%M %p"
-                                            ) }}
+                                            {{ report.forwarded_to_finance_at | ist_format("%d %b %Y, %I:%M %p") }}
 
                                         {% else %}
 
@@ -1003,9 +1000,7 @@
 
                                         {% if report.paid_at %}
 
-                                            {{ report.paid_at.strftime(
-                                                "%d %b %Y, %I:%M %p"
-                                            ) }}
+                                            {{ report.paid_at | ist_format("%d %b %Y, %I:%M %p") }}
 
                                         {% else %}
 

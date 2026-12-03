@@ -1,4 +1,3 @@
-
 <div class="detail-card mt-4 discussion-card">
 
     <style>
@@ -261,11 +260,10 @@
                         </div>
 
                         <small class="comment-date">
-                            {{ entry.created_at.strftime('%d %B %Y, %I:%M %p') }}
+                            {{ entry.created_at | ist_format('%d %B %Y, %I:%M %p') }}
                         </small>
 
                     </div>
-
 
                     <p class="comment-message">{{ entry.comment }}</p>
 
@@ -327,7 +325,6 @@
             </div>
 
         {% endfor %}
-
 
         <div class="d-flex justify-content-end mt-3">
 

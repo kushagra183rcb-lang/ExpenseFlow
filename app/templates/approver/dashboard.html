@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,128 +6,457 @@
 
     <title>Approver Dashboard | ExpenseFlow</title>
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        :root {
+            --navy: #172554;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --background: #f5f7fc;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e8edf5;
+            --success: #059669;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: #f4f7fb;
-            font-family: Arial, sans-serif;
+            background: var(--background);
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            font-size: 14px;
+            margin: 0;
         }
 
+        /* Navbar */
         .navbar {
-            background-color: #172554;
+            background: var(--navy);
+            padding: 16px 0;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
         }
 
+        .navbar-brand {
+            font-size: 22px;
+            font-weight: 800 !important;
+            letter-spacing: -0.6px;
+        }
+
+        .brand-highlight {
+            color: #60a5fa;
+        }
+
+        /* Main container */
         .page-container {
-            max-width: 1150px;
-            margin: 40px auto;
+            max-width: 1250px;
+            margin: 38px auto;
+            padding: 0 20px;
         }
 
         .page-title {
-            color: #172554;
-            font-weight: 700;
+            color: var(--navy);
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            margin-bottom: 8px;
         }
 
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        /* Statistics */
         .stat-card {
             background: white;
-            border-radius: 14px;
-            padding: 22px;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
             height: 100%;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
         }
 
         .stat-label {
-            color: #64748b;
-            font-size: 14px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
         }
 
         .stat-value {
-            color: #172554;
+            color: var(--navy);
             font-size: 30px;
-            font-weight: 700;
+            font-weight: 800;
+            letter-spacing: -1px;
         }
 
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            margin-bottom: 15px;
+        }
+
+        .icon-blue {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .icon-purple {
+            background: #f3e8ff;
+            color: #9333ea;
+        }
+
+        .icon-green {
+            background: #ecfdf5;
+            color: #059669;
+        }
+
+        /* Main content cards */
         .content-card {
             background: white;
-            border-radius: 14px;
-            padding: 25px;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            padding: 26px;
+            box-shadow: 0 5px 22px rgba(15, 23, 42, 0.035);
+            margin-bottom: 25px;
         }
 
         .section-title {
-            color: #172554;
-            font-weight: 700;
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 750;
+            letter-spacing: -0.35px;
         }
 
-        .status-badge {
-            background: #fff3cd;
-            color: #856404;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
+        .section-description {
+            color: var(--muted);
+            font-size: 13px;
         }
 
-        .empty-state {
-            text-align: center;
-            padding: 55px 15px;
-            color: #64748b;
+        .finance-card {
+            border-left: 5px solid var(--success);
+            background: linear-gradient(to right, #f0fdf8, white 20%);
         }
 
+        /* Report links */
         .report-link {
-            color: #2563eb;
-            font-weight: 600;
+            color: var(--primary);
+            font-weight: 650;
             text-decoration: none;
+            transition: color 0.2s;
         }
 
         .report-link:hover {
-            color: #1d4ed8;
+            color: var(--primary-dark);
             text-decoration: underline;
         }
 
-        .filter-label {
-            color: #334155;
-            font-size: 14px;
-            font-weight: 600;
+        /* Tables */
+        .table {
+            color: var(--text);
+            font-size: 13px;
+            margin-bottom: 0;
+            vertical-align: middle;
         }
 
-        .bulk-action-area {
+        .table thead th {
             background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 18px;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 750;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            padding: 15px 13px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 16px 13px;
+            border-bottom: 1px solid #edf1f7;
+        }
+
+        .table-hover tbody tr:hover {
+            background: #f8faff;
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Status badges */
+        .status-badge {
+            display: inline-block;
+            background: #fff7ed;
+            color: #c2410c;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .approved-badge {
+            display: inline-block;
+            background: #ecfdf5;
+            color: #047857;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* Forms and filters */
+        .filter-label {
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .form-control,
+        .form-select {
+            border: 1px solid #dce3ee;
+            border-radius: 9px;
+            padding: 10px 12px;
+            font-size: 13px;
+            color: var(--text);
+            box-shadow: none !important;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #93b4fc;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10) !important;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 650;
+            padding: 9px 15px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #059669;
+            border-color: #059669;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+            border-color: #047857;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            border-color: #dc2626;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+
+        /* Bulk actions */
+        .bulk-action-area {
+            background: #f8faff;
+            border: 1px solid #e2eaf7;
+            border-radius: 13px;
+            padding: 21px;
+        }
+
+        .bulk-action-area strong {
+            color: var(--navy);
+            font-size: 14px;
         }
 
         .bulk-reason {
             display: none;
+            padding-top: 5px;
         }
 
         .report-checkbox {
             width: 17px;
             height: 17px;
             cursor: pointer;
+            accent-color: var(--primary);
         }
 
         .select-all-label {
             cursor: pointer;
             white-space: nowrap;
-            font-weight: 600;
+            font-weight: 650;
+            color: #475569;
+            font-size: 12px;
         }
 
-        .approved-badge {
-            background: #d1fae5;
-            color: #065f46;
-            padding: 6px 12px;
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 55px 15px;
+            color: var(--muted);
+        }
+
+        .empty-icon {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 16px;
+            border-radius: 18px;
+            background: #eff6ff;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+        }
+
+        .empty-state h5 {
+            color: var(--navy);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        /* Stale reports */
+        .stale-card {
+            border-left: 5px solid #dc2626;
+        }
+
+        .stale-count {
+            background: #fee2e2 !important;
+            color: #b91c1c !important;
+            padding: 8px 12px;
             border-radius: 20px;
+        }
+
+        /* Bootstrap badges */
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 20px;
+        }
+
+        .text-bg-success {
+            background: #d1fae5 !important;
+            color: #065f46 !important;
+        }
+
+        .text-bg-warning {
+            background: #fef3c7 !important;
+            color: #92400e !important;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 11px;
+            font-size: 13px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Pagination */
+        .pagination {
+            gap: 5px;
+        }
+
+        .page-link {
+            border: 1px solid var(--border);
+            border-radius: 8px !important;
+            color: var(--primary);
             font-size: 12px;
             font-weight: 600;
+            padding: 8px 13px;
         }
 
-        .finance-card {
-            border-left: 5px solid #198754;
+        .page-item.active .page-link {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .page-link:hover {
+            background: #eff6ff;
+            color: var(--primary-dark);
+        }
+
+        /* Responsive layout */
+        @media (max-width: 768px) {
+            .page-container {
+                margin: 25px auto;
+                padding: 0 14px;
+            }
+
+            .page-title {
+                font-size: 24px;
+            }
+
+            .content-card {
+                padding: 18px;
+            }
+
+            .stat-card {
+                padding: 19px;
+            }
+
+            .stat-value {
+                font-size: 25px;
+            }
+
+            .bulk-action-area {
+                padding: 16px;
+            }
+
+            .table {
+                min-width: 750px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar-brand {
+                font-size: 19px;
+            }
+
+            .page-title {
+                font-size: 22px;
+            }
+
+            .content-card {
+                padding: 15px;
+            }
         }
     </style>
 </head>
@@ -139,23 +467,27 @@
 <nav class="navbar navbar-dark">
     <div class="container">
 
-        <a class="navbar-brand fw-bold"
+        <a class="navbar-brand"
            href="{{ url_for('approver.dashboard') }}">
-            ExpenseFlow
+            Expense<span class="brand-highlight">Flow</span>
         </a>
 
-        <form method="POST" action="{{ url_for('auth.logout') }}">
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-white small d-none d-sm-inline">
+                {{ current_user.name }}
+            </span>
 
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
+            <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
 
-            <button type="submit"
-                    class="btn btn-outline-light btn-sm">
-                Logout
-            </button>
-
-        </form>
+                <button type="submit"
+                        class="btn btn-outline-light btn-sm">
+                    Logout
+                </button>
+            </form>
+        </div>
 
     </div>
 </nav>
@@ -189,12 +521,23 @@
     <!-- Dashboard Heading -->
     <div class="mb-4">
 
-        <h2 class="page-title">Approver Dashboard</h2>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
-        <p class="text-secondary">
-            Welcome, {{ current_user.name }}.
-            Review expense reports assigned to you.
-        </p>
+            <div>
+                <h2 class="page-title">Approver Dashboard</h2>
+
+                <p class="page-subtitle mb-0">
+                    Welcome, {{ current_user.name }}.
+                    Review and manage expense reports assigned to you.
+                </p>
+            </div>
+
+            <span class="badge text-bg-primary"
+                  style="background:#eff6ff !important;color:#1d4ed8 !important;">
+                Approver Portal
+            </span>
+
+        </div>
 
     </div>
 
@@ -205,6 +548,10 @@
         <div class="col-md-4">
 
             <div class="stat-card">
+
+                <div class="stat-icon icon-blue">
+                    &#128203;
+                </div>
 
                 <div class="stat-label">
                     Pending Approvals
@@ -223,11 +570,15 @@
 
             <div class="stat-card">
 
+                <div class="stat-icon icon-purple">
+                    &#128100;
+                </div>
+
                 <div class="stat-label">
                     Your Role
                 </div>
 
-                <div class="stat-value" style="font-size: 23px;">
+                <div class="stat-value" style="font-size:23px;">
                     Approver
                 </div>
 
@@ -239,6 +590,10 @@
         <div class="col-md-4">
 
             <div class="stat-card">
+
+                <div class="stat-icon icon-green">
+                    &#10003;
+                </div>
 
                 <div class="stat-label">
                     Approved Awaiting Finance
@@ -258,23 +613,21 @@
     <!-- Stale Report Alerts -->
     {% if stale_alerts %}
 
-        <div class="content-card mb-4">
+        <div class="content-card stale-card mb-4">
 
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
 
                 <div>
-
                     <h4 class="section-title mb-1">
                         Stale Reports
                     </h4>
 
-                    <p class="text-secondary mb-0">
+                    <p class="section-description mb-0">
                         These reports have been awaiting your review for at least 3 days.
                     </p>
-
                 </div>
 
-                <span class="badge text-bg-danger">
+                <span class="badge stale-count">
                     {{ stale_alerts|length }} Stale
                 </span>
 
@@ -285,7 +638,7 @@
 
                 <table class="table table-hover align-middle mb-0">
 
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th>Report</th>
                             <th>Employee</th>
@@ -301,7 +654,6 @@
                             <tr>
 
                                 <td>
-
                                     <a href="{{ url_for(
                                         'approver.review_report',
                                         report_id=alert.report.id
@@ -315,7 +667,6 @@
                                     <div class="small text-secondary">
                                         Report #{{ alert.report.id }}
                                     </div>
-
                                 </td>
 
                                 <td>
@@ -323,17 +674,14 @@
                                 </td>
 
                                 <td>
+                                    {{ alert.report.submitted_at | ist_format("%d %b %Y, %I:%M %p") }}
 
-                                    {{ alert.report.submitted_at.strftime("%d %b %Y, %I:%M %p") }}
-
-                                    <div class="small text-danger">
+                                    <div class="small text-danger mt-1">
                                         Pending for 3+ days
                                     </div>
-
                                 </td>
 
                                 <td>
-
                                     <div class="d-flex gap-2 flex-wrap">
 
                                         <a href="{{ url_for(
@@ -341,11 +689,8 @@
                                             report_id=alert.report.id
                                         ) }}"
                                            class="btn btn-sm btn-primary">
-
                                             Review
-
                                         </a>
-
 
                                         <form method="POST"
                                               action="{{ url_for(
@@ -359,15 +704,12 @@
 
                                             <button type="submit"
                                                     class="btn btn-sm btn-outline-secondary">
-
                                                 Dismiss for 24 hours
-
                                             </button>
 
                                         </form>
 
                                     </div>
-
                                 </td>
 
                             </tr>
@@ -385,21 +727,19 @@
     {% endif %}
 
 
-    <!-- APPROVED REPORTS AWAITING FINANCE -->
+    <!-- Approved Reports Awaiting Finance -->
     <div class="content-card finance-card mb-4">
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
 
             <div>
-
                 <h4 class="section-title mb-1">
                     Approved Reports — Awaiting Finance
                 </h4>
 
-                <p class="text-secondary mb-0">
+                <p class="section-description mb-0">
                     Forward your approved reports to Finance for payment processing.
                 </p>
-
             </div>
 
             <span class="badge text-bg-success">
@@ -415,8 +755,7 @@
 
                 <table class="table table-hover align-middle">
 
-                    <thead class="table-light">
-
+                    <thead>
                         <tr>
                             <th>Report ID</th>
                             <th>Report Title</th>
@@ -426,7 +765,6 @@
                             <th>Status</th>
                             <th>Action</th>
                         </tr>
-
                     </thead>
 
 
@@ -439,7 +777,6 @@
                                 <td>
                                     #{{ report.id }}
                                 </td>
-
 
                                 <td class="fw-semibold">
 
@@ -455,40 +792,31 @@
 
                                 </td>
 
-
                                 <td>
                                     {{ report.owner.name }}
                                 </td>
 
-
-                                <td>
+                                <td class="fw-semibold">
                                     ₹{{ "%.2f"|format(report.total_amount|float) }}
                                 </td>
 
-
                                 <td>
-
                                     {% if report.approved_at %}
 
-                                        {{ report.approved_at.strftime("%d %b %Y, %I:%M %p") }}
+                                        {{ report.approved_at | ist_format("%d %b %Y, %I:%M %p") }}
 
                                     {% else %}
 
                                         —
 
                                     {% endif %}
-
                                 </td>
 
-
                                 <td>
-
                                     <span class="approved-badge">
                                         Approved
                                     </span>
-
                                 </td>
-
 
                                 <td>
 
@@ -505,9 +833,7 @@
 
                                         <button type="submit"
                                                 class="btn btn-sm btn-success">
-
                                             Forward to Finance
-
                                         </button>
 
                                     </form>
@@ -528,6 +854,10 @@
 
             <div class="empty-state">
 
+                <div class="empty-icon">
+                    &#10003;
+                </div>
+
                 <h5>No approved reports awaiting forwarding</h5>
 
                 <p class="mb-0">
@@ -541,31 +871,27 @@
     </div>
 
 
-    <!-- PENDING REPORTS -->
+    <!-- Pending Reports -->
     <div class="content-card">
 
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
 
             <div>
-
                 <h4 class="section-title mb-1">
                     Reports Awaiting Approval
                 </h4>
 
-                <p class="text-secondary mb-0">
-                    Search and organize your assigned reports.
+                <p class="section-description mb-0">
+                    Search, review and organize your assigned reports.
                 </p>
-
             </div>
 
-
-            <!-- Export Button and Pending Count -->
             <div class="d-flex align-items-center gap-2 flex-wrap">
 
                 <a href="{{ url_for('approver.export_approved_reports_csv') }}"
                    class="btn btn-outline-success">
 
-                    Export Approved Reports
+                    &#8595; Export Approved Reports
 
                 </a>
 
@@ -730,13 +1056,11 @@
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
                     <div>
-
                         <strong>Bulk Actions</strong>
 
-                        <div class="small text-secondary">
+                        <div class="small text-secondary mt-1">
                             Select multiple reports to process them together.
                         </div>
-
                     </div>
 
 
@@ -750,9 +1074,7 @@
                             onclick="setBulkAction('approve')"
                             {% if not pending_reports %}disabled{% endif %}
                         >
-
                             Bulk Approve
-
                         </button>
 
 
@@ -762,9 +1084,7 @@
                             onclick="showRejectReason()"
                             {% if not pending_reports %}disabled{% endif %}
                         >
-
                             Bulk Reject
-
                         </button>
 
                     </div>
@@ -796,9 +1116,7 @@
                         class="btn btn-danger mt-3"
                         onclick="setBulkAction('reject')"
                     >
-
                         Confirm Bulk Rejection
-
                     </button>
 
                 </div>
@@ -813,12 +1131,11 @@
 
                     <table class="table table-hover align-middle">
 
-                        <thead class="table-light">
+                        <thead>
 
                             <tr>
 
                                 <th>
-
                                     <label class="d-flex align-items-center gap-2 select-all-label">
 
                                         <input
@@ -830,7 +1147,6 @@
                                         <span>Select All</span>
 
                                     </label>
-
                                 </th>
 
                                 <th>Report ID</th>
@@ -889,7 +1205,7 @@
                                     </td>
 
 
-                                    <td>
+                                    <td class="fw-semibold">
                                         ₹{{ "%.2f"|format(report.total_amount|float) }}
                                     </td>
 
@@ -931,6 +1247,10 @@
             {% else %}
 
                 <div class="empty-state">
+
+                    <div class="empty-icon">
+                        &#128203;
+                    </div>
 
                     <h5>No matching pending reports</h5>
 

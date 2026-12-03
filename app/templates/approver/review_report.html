@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -506,7 +505,7 @@
                     <div class="detail-label">Submitted On</div>
                     <div class="detail-value">
                         {% if report.submitted_at %}
-                            {{ report.submitted_at.strftime('%d %B %Y, %I:%M %p') }}
+                            {{ report.submitted_at | ist_format('%d %B %Y, %I:%M %p') }}
                         {% else %}
                             Not available
                         {% endif %}
@@ -518,7 +517,7 @@
                 <div class="detail-item">
                     <div class="detail-label">Created On</div>
                     <div class="detail-value">
-                        {{ report.created_at.strftime('%d %B %Y') }}
+                        {{ report.created_at | ist_format('%d %B %Y') }}
                     </div>
                 </div>
             </div>
