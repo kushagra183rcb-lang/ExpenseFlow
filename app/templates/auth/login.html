@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,57 +7,533 @@
 
     <title>Login | ExpenseFlow</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 10% 15%, #dbeafe 0, transparent 32%),
+                radial-gradient(circle at 90% 85%, #e0e7ff 0, transparent 35%),
+                #f5f8ff;
+            color: #172554;
+        }
+
+        .login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 45px 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 1050px;
+            min-height: 590px;
+            background: #ffffff;
+            border-radius: 24px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            box-shadow: 0 25px 80px rgba(30, 64, 175, 0.12);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        /* LEFT PANEL */
+
+        .welcome-panel {
+            position: relative;
+            padding: 48px;
+            background: linear-gradient(145deg, #172554, #1d4ed8 65%, #3b82f6);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .welcome-panel::before {
+            content: "";
+            position: absolute;
+            width: 380px;
+            height: 380px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.07);
+            top: -160px;
+            right: -130px;
+        }
+
+        .welcome-panel::after {
+            content: "";
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.06);
+            bottom: -120px;
+            left: -110px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 13px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .brand-name {
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: -0.7px;
+        }
+
+        .welcome-content {
+            position: relative;
+            z-index: 1;
+            margin: 55px 0;
+        }
+
+        .welcome-tag {
+            display: inline-block;
+            padding: 8px 13px;
+            border-radius: 30px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.17);
+            color: #dbeafe;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 23px;
+        }
+
+        .welcome-content h1 {
+            font-size: 37px;
+            line-height: 1.25;
+            font-weight: 800;
+            letter-spacing: -1.3px;
+            margin-bottom: 19px;
+        }
+
+        .welcome-content p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.9;
+            max-width: 370px;
+        }
+
+        .feature-list {
+            margin-top: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 17px;
+        }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #eff6ff;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .feature-icon {
+            width: 29px;
+            height: 29px;
+            border-radius: 9px;
+            background: rgba(255,255,255,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .welcome-footer {
+            position: relative;
+            z-index: 1;
+            color: #bfdbfe;
+            font-size: 11px;
+        }
+
+        /* RIGHT PANEL */
+
+        .form-panel {
+            padding: 55px 55px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-heading {
+            margin-bottom: 34px;
+        }
+
+        .form-heading h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #172554;
+            letter-spacing: -0.8px;
+            margin-bottom: 9px;
+        }
+
+        .form-heading p {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            color: #334155;
+            font-size: 12px;
+            font-weight: 650;
+            margin-bottom: 9px;
+        }
+
+        .form-control {
+            min-height: 49px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 13px;
+            color: #172554;
+            background: #fbfdff;
+            transition: all 0.2s ease;
+        }
+
+        .form-control::placeholder {
+            color: #a0aec0;
+        }
+
+        .form-control:focus {
+            background: #ffffff;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 4px rgba(37,99,235,0.09);
+        }
+
+        .form-group {
+            margin-bottom: 21px;
+        }
+
+        .login-button {
+            width: 100%;
+            min-height: 49px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(110deg, #2563eb, #1d4ed8);
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 7px;
+            box-shadow: 0 7px 17px rgba(37,99,235,0.2);
+            transition: all 0.2s ease;
+        }
+
+        .login-button:hover {
+            background: linear-gradient(110deg, #1d4ed8, #1e40af);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(37,99,235,0.27);
+        }
+
+        .register-text {
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 26px;
+        }
+
+        .register-text a {
+            color: #2563eb;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .register-text a:hover {
+            text-decoration: underline;
+        }
+
+        .form-footer {
+            margin-top: 38px;
+            padding-top: 19px;
+            border-top: 1px solid #edf1f7;
+            text-align: center;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .alert {
+            font-size: 12px;
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 18px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 850px) {
+            .login-container {
+                max-width: 530px;
+                grid-template-columns: 1fr;
+            }
+
+            .welcome-panel {
+                padding: 30px;
+            }
+
+            .welcome-content {
+                margin: 35px 0 20px;
+            }
+
+            .welcome-content h1 {
+                font-size: 29px;
+            }
+
+            .feature-list {
+                gap: 12px;
+                margin-top: 22px;
+            }
+
+            .welcome-footer {
+                margin-top: 25px;
+            }
+
+            .form-panel {
+                padding: 42px 35px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-wrapper {
+                padding: 15px;
+            }
+
+            .login-container {
+                border-radius: 17px;
+            }
+
+            .welcome-panel {
+                padding: 25px;
+            }
+
+            .welcome-content h1 {
+                font-size: 26px;
+            }
+
+            .form-panel {
+                padding: 35px 24px;
+            }
+
+            .form-heading h2 {
+                font-size: 25px;
+            }
+        }
+    </style>
 </head>
 
-<body class="bg-light">
+<body>
 
-<div class="container min-vh-100 d-flex justify-content-center align-items-center">
+<div class="login-wrapper">
 
-    <div class="card shadow border-0 p-4" style="width: 430px;">
+    <div class="login-container">
 
-        <h2 class="text-center fw-bold mb-2">ExpenseFlow</h2>
+        <!-- LEFT WELCOME PANEL -->
 
-        <p class="text-center text-secondary mb-4">
-            Sign in to your account
-        </p>
+        <section class="welcome-panel">
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">
-                    {{ message }}
+            <div class="brand">
+                <div class="brand-icon">E</div>
+                <span class="brand-name">ExpenseFlow</span>
+            </div>
+
+            <div class="welcome-content">
+
+                <div class="welcome-tag">
+                    EXPENSE MANAGEMENT PLATFORM
                 </div>
-            {% endfor %}
-        {% endwith %}
 
-        <form method="POST">
+                <h1>
+                    Manage expenses.
+                    <br>
+                    Simplify reimbursements.
+                </h1>
 
-            {{ form.hidden_tag() }}
+                <p>
+                    A smarter way to submit expenses, track approvals
+                    and manage reimbursements — all in one place.
+                </p>
 
-            <div class="mb-3">
-                {{ form.email.label(class="form-label") }}
+                <div class="feature-list">
 
-                {{ form.email(class="form-control", placeholder="Enter your email") }}
+                    <div class="feature">
+                        <div class="feature-icon">✓</div>
+                        <span>Easy expense submission and tracking</span>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">↗</div>
+                        <span>Transparent approval workflow</span>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">₹</div>
+                        <span>Organized reimbursement management</span>
+                    </div>
+
+                </div>
+
             </div>
 
-            <div class="mb-3">
-                {{ form.password.label(class="form-label") }}
-
-                {{ form.password(class="form-control", placeholder="Enter your password") }}
+            <div class="welcome-footer">
+                ExpenseFlow © 2026 · Expense Reimbursement Management System
             </div>
 
-            {{ form.submit(class="btn btn-primary w-100") }}
+        </section>
 
-        </form>
 
-        <p class="text-center mt-3 mb-0">
-            Don't have an account?
-            <a href="{{ url_for('auth.register') }}">Register</a>
-        </p>
+        <!-- RIGHT LOGIN PANEL -->
+
+        <section class="form-panel">
+
+            <div class="form-heading">
+
+                <h2>Welcome back!</h2>
+
+                <p>
+                    Enter your account details to continue.
+                </p>
+
+            </div>
+
+
+            <!-- FLASH MESSAGES -->
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                    <div class="alert alert-{{ category }} alert-dismissible fade show"
+                         role="alert">
+
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close"></button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+
+            <!-- LOGIN FORM -->
+
+            <form method="POST">
+
+                {{ form.hidden_tag() }}
+
+                <div class="form-group">
+
+                    {{ form.email.label(class="form-label") }}
+
+                    {{ form.email(
+                        class="form-control",
+                        placeholder="you@example.com",
+                        autocomplete="email"
+                    ) }}
+
+                    {% if form.email.errors %}
+                        {% for error in form.email.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                </div>
+
+
+                <div class="form-group">
+
+                    {{ form.password.label(class="form-label") }}
+
+                    {{ form.password(
+                        class="form-control",
+                        placeholder="Enter your password",
+                        autocomplete="current-password"
+                    ) }}
+
+                    {% if form.password.errors %}
+                        {% for error in form.password.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                </div>
+
+
+                {{ form.submit(
+                    class="login-button",
+                    value="Sign In to ExpenseFlow"
+                ) }}
+
+            </form>
+
+
+            <div class="register-text">
+
+                Don't have an account?
+
+                <a href="{{ url_for('auth.register') }}">
+                    Create an account
+                </a>
+
+            </div>
+
+
+            <div class="form-footer">
+                Secure access · ExpenseFlow
+            </div>
+
+        </section>
 
     </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

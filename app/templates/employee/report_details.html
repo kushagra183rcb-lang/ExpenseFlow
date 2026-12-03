@@ -1,7 +1,6 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,88 +9,285 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <style>
+        :root {
+            --navy: #172554;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --background: #f5f7fc;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e8edf5;
+            --success: #059669;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: #f4f7fb;
-            font-family: Arial, sans-serif;
+            background: var(--background);
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            font-size: 14px;
+            margin: 0;
         }
 
+        /* Navbar */
         .navbar {
-            background-color: #172554;
+            background: var(--navy);
+            padding: 16px 0;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
         }
 
+        .navbar-brand {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.6px;
+        }
+
+        .brand-highlight {
+            color: #60a5fa;
+        }
+
+        /* Main container */
         .page-container {
-            max-width: 1100px;
-            margin: 40px auto;
+            max-width: 1150px;
+            margin: 38px auto;
+            padding: 0 20px;
         }
 
-        .page-title, .section-title {
-            color: #172554;
-            font-weight: 700;
+        .page-title {
+            color: var(--navy);
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            margin-bottom: 8px;
         }
 
+        .page-subtitle {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* Cards */
         .detail-card {
             background: white;
-            border-radius: 14px;
+            border: 1px solid var(--border);
+            border-radius: 17px;
             padding: 28px;
             margin-bottom: 24px;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 5px 22px rgba(15, 23, 42, 0.035);
+        }
+
+        .section-title {
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 750;
+            letter-spacing: -0.35px;
+        }
+
+        .section-description {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Information fields */
+        .detail-item {
+            background: #f8fafc;
+            border: 1px solid #edf1f7;
+            border-radius: 11px;
+            padding: 17px;
+            height: 100%;
+            transition: border-color 0.2s;
+        }
+
+        .detail-item:hover {
+            border-color: #cbdafa;
         }
 
         .detail-label {
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.55px;
+            margin-bottom: 8px;
         }
 
         .detail-value {
-            color: #172554;
-            font-weight: 600;
-            font-size: 17px;
+            color: var(--navy);
+            font-weight: 650;
+            font-size: 14px;
+            overflow-wrap: anywhere;
         }
 
+        /* Status badge */
+        .status-badge {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        /* Expense table */
+        .table {
+            color: var(--text);
+            font-size: 13px;
+            margin-bottom: 0;
+            vertical-align: middle;
+        }
+
+        .table thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 750;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            padding: 15px 13px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 16px 13px;
+            border-bottom: 1px solid #edf1f7;
+        }
+
+        .table-hover tbody tr:hover {
+            background: #f8faff;
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Total amount */
         .total-card {
-            background: #eff6ff;
-            border-radius: 12px;
-            padding: 22px;
+            background: linear-gradient(120deg, #eff6ff, #f8faff);
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 25px 28px;
+            margin-bottom: 24px;
         }
 
         .total-amount {
-            color: #2563eb;
-            font-size: 30px;
-            font-weight: 700;
+            color: var(--primary);
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -1px;
         }
 
-        .status-badge {
-            display: inline-block;
-            padding: 7px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: 600;
-            background: #fff3cd;
-            color: #856404;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 45px 15px;
-            color: #64748b;
-        }
-
-        .empty-icon {
-            font-size: 38px;
-            margin-bottom: 12px;
+        /* Buttons */
+        .btn {
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 650;
+            padding: 10px 16px;
+            transition: all 0.2s ease;
         }
 
         .btn-primary {
-            background-color: #2563eb;
-            border: none;
+            background: var(--primary);
+            border-color: var(--primary);
         }
 
         .btn-primary:hover {
-            background-color: #1d4ed8;
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
         }
 
+        .btn-success {
+            background: #059669;
+            border-color: #059669;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+            border-color: #047857;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary);
+            border-color: #bfdbfe;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .btn-outline-danger {
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .btn-outline-danger:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: white;
+        }
+
+        .btn-outline-secondary {
+            border-color: #dce3ee;
+            color: #475569;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 45px 15px;
+            color: var(--muted);
+        }
+
+        .empty-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 17px;
+            background: #eff6ff;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+            margin: 0 auto 15px;
+        }
+
+        .empty-state h5 {
+            color: var(--navy);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        /* Submit section */
+        .submit-card {
+            border-left: 5px solid var(--success);
+            background: linear-gradient(to right, #f0fdf8, white 25%);
+        }
+
+        /* Archive section */
+        .archive-card {
+            border-left: 5px solid #f59e0b;
+            background: linear-gradient(to right, #fffbeb, white 25%);
+        }
+
+        /* Timeline */
         .timeline {
             position: relative;
             padding-left: 30px;
@@ -115,64 +311,117 @@
             width: 16px;
             height: 16px;
             border-radius: 50%;
-            background: #2563eb;
+            background: var(--primary);
             border: 3px solid #dbeafe;
         }
 
         .timeline-heading {
-            color: #172554;
-            font-weight: 700;
+            color: var(--navy);
+            font-weight: 750;
+            font-size: 14px;
         }
 
         .timeline-meta {
-            color: #64748b;
-            font-size: 13px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.8;
         }
 
         .reason-box {
             background: #fff1f2;
             border-left: 4px solid #dc2626;
-            border-radius: 6px;
-            padding: 14px;
+            border-radius: 8px;
+            padding: 15px;
             margin-top: 12px;
             color: #7f1d1d;
+            font-size: 13px;
         }
 
         .history-info-box {
             background: #eff6ff;
             border-left: 4px solid #2563eb;
-            border-radius: 6px;
-            padding: 14px;
+            border-radius: 8px;
+            padding: 15px;
             margin-top: 12px;
             color: #1e3a8a;
+            font-size: 13px;
         }
 
         .history-payment-box {
             background: #ecfdf5;
             border-left: 4px solid #059669;
-            border-radius: 6px;
-            padding: 14px;
+            border-radius: 8px;
+            padding: 15px;
             margin-top: 12px;
             color: #065f46;
+            font-size: 13px;
         }
 
-    </style>
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 11px;
+            font-size: 13px;
+        }
 
+        /* Responsive */
+        @media (max-width: 768px) {
+            .page-container {
+                margin: 25px auto;
+                padding: 0 14px;
+            }
+
+            .page-title {
+                font-size: 24px;
+            }
+
+            .detail-card {
+                padding: 20px;
+            }
+
+            .total-card {
+                padding: 20px;
+            }
+
+            .total-amount {
+                font-size: 27px;
+            }
+
+            .table {
+                min-width: 650px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar-brand {
+                font-size: 19px;
+            }
+
+            .page-title {
+                font-size: 22px;
+            }
+
+            .detail-card {
+                padding: 16px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
+<!-- Navbar -->
 <nav class="navbar navbar-dark">
     <div class="container">
 
-        <a class="navbar-brand fw-bold"
+        <a class="navbar-brand"
            href="{{ url_for('employee.dashboard') }}">
-            ExpenseFlow
+            Expense<span class="brand-highlight">Flow</span>
         </a>
 
         <a href="{{ url_for('employee.dashboard') }}"
            class="btn btn-outline-light btn-sm">
-            Back to Dashboard
+            &larr; Back to Dashboard
         </a>
 
     </div>
@@ -187,7 +436,7 @@
         <div>
             <h2 class="page-title">Expense Report Details</h2>
 
-            <p class="text-secondary mb-0">
+            <p class="page-subtitle mb-0">
                 View and manage your expense report.
             </p>
         </div>
@@ -206,13 +455,15 @@
 
             {% for category, message in messages %}
 
-                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                <div class="alert alert-{{ category }} alert-dismissible fade show"
+                     role="alert">
 
                     {{ message }}
 
                     <button type="button"
                             class="btn-close"
-                            data-bs-dismiss="alert">
+                            data-bs-dismiss="alert"
+                            aria-label="Close">
                     </button>
 
                 </div>
@@ -227,49 +478,70 @@
     <!-- Report Information -->
     <div class="detail-card">
 
-        <h4 class="section-title mb-4">Report Information</h4>
+        <div class="mb-4">
+            <h4 class="section-title mb-1">
+                Report Information
+            </h4>
 
-        <div class="row g-4">
+            <p class="section-description mb-0">
+                Overview of your expense report.
+            </p>
+        </div>
 
-            <div class="col-md-6">
-                <div class="detail-label">Report Title</div>
-                <div class="detail-value">{{ report.title }}</div>
-            </div>
-
-            <div class="col-md-6">
-                <div class="detail-label">Report ID</div>
-                <div class="detail-value">#{{ report.id }}</div>
-            </div>
+        <div class="row g-3">
 
             <div class="col-md-6">
-                <div class="detail-label">Start Date</div>
-                <div class="detail-value">
-                    {{ report.start_date.strftime('%d %B %Y') }}
+                <div class="detail-item">
+                    <div class="detail-label">Report Title</div>
+                    <div class="detail-value">{{ report.title }}</div>
                 </div>
             </div>
 
             <div class="col-md-6">
-                <div class="detail-label">End Date</div>
-                <div class="detail-value">
-                    {{ report.end_date.strftime('%d %B %Y') }}
+                <div class="detail-item">
+                    <div class="detail-label">Report ID</div>
+                    <div class="detail-value">#{{ report.id }}</div>
                 </div>
             </div>
 
             <div class="col-md-6">
-                <div class="detail-label">Created On</div>
-                <div class="detail-value">
-                    {{ report.created_at.strftime('%d %B %Y') }}
+                <div class="detail-item">
+                    <div class="detail-label">Start Date</div>
+                    <div class="detail-value">
+                        {{ report.start_date.strftime('%d %B %Y') }}
+                    </div>
                 </div>
             </div>
 
             <div class="col-md-6">
-                <div class="detail-label">Current Status</div>
-                <div class="detail-value">
-                    {{ report.status|replace('_', ' ')|title }}
+                <div class="detail-item">
+                    <div class="detail-label">End Date</div>
+                    <div class="detail-value">
+                        {{ report.end_date.strftime('%d %B %Y') }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-item">
+                    <div class="detail-label">Created On</div>
+                    <div class="detail-value">
+                        {{ report.created_at.strftime('%d %B %Y') }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="detail-item">
+                    <div class="detail-label">Current Status</div>
+                    <div class="detail-value">
+                        {{ report.status|replace('_', ' ')|title }}
+                    </div>
                 </div>
             </div>
 
         </div>
+
     </div>
 
 
@@ -279,9 +551,11 @@
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
 
             <div>
-                <h4 class="section-title mb-1">Expense Items</h4>
+                <h4 class="section-title mb-1">
+                    Expense Items
+                </h4>
 
-                <p class="text-secondary mb-0">
+                <p class="section-description mb-0">
                     Individual expenses included in this report.
                 </p>
             </div>
@@ -304,8 +578,7 @@
 
                 <table class="table table-hover align-middle">
 
-                    <thead class="table-light">
-
+                    <thead>
                         <tr>
                             <th>Expense Date</th>
                             <th>Category</th>
@@ -315,9 +588,7 @@
                             {% if report.status == "draft" %}
                                 <th>Actions</th>
                             {% endif %}
-
                         </tr>
-
                     </thead>
 
 
@@ -332,10 +603,15 @@
                                 </td>
 
                                 <td>
-                                    {{ item.category|replace('_', ' ')|title }}
+                                    <span class="badge"
+                                          style="background:#eff6ff;color:#1d4ed8;">
+                                        {{ item.category|replace('_', ' ')|title }}
+                                    </span>
                                 </td>
 
-                                <td>{{ item.description }}</td>
+                                <td>
+                                    {{ item.description }}
+                                </td>
 
                                 <td class="fw-semibold">
                                     ₹{{ "%.2f"|format(item.amount|float) }}
@@ -393,11 +669,13 @@
 
             <div class="empty-state">
 
-                <div class="empty-icon">▤</div>
+                <div class="empty-icon">
+                    &#128203;
+                </div>
 
                 <h5>No expense items added yet</h5>
 
-                <p>
+                <p class="mb-0">
                     Start adding individual expenses to this report.
                 </p>
 
@@ -412,18 +690,18 @@
     <div class="total-card d-flex justify-content-between align-items-center flex-wrap gap-3">
 
         <div>
-
-            <div class="detail-label">Total Report Amount</div>
+            <div class="detail-label">
+                Total Report Amount
+            </div>
 
             <div class="total-amount">
                 ₹{{ "%.2f"|format(report.total_amount|float) }}
             </div>
-
         </div>
 
         <a href="{{ url_for('employee.dashboard') }}"
            class="btn btn-outline-primary">
-            Back to Dashboard
+            &larr; Back to Dashboard
         </a>
 
     </div>
@@ -432,11 +710,13 @@
     <!-- Submit for Approval -->
     {% if report.status == "draft" %}
 
-        <div class="detail-card mt-4">
+        <div class="detail-card submit-card mt-4">
 
-            <h4 class="section-title">Ready to Submit?</h4>
+            <h4 class="section-title mb-2">
+                Ready to Submit?
+            </h4>
 
-            <p class="text-secondary">
+            <p class="section-description">
                 Review your expenses and send this report to the selected approvers.
             </p>
 
@@ -470,11 +750,13 @@
     <!-- Archive Report -->
     {% if report.status != "submitted" and not report.archived_at %}
 
-        <div class="detail-card mt-4">
+        <div class="detail-card archive-card mt-4">
 
-            <h4 class="section-title">Archive Expense Report</h4>
+            <h4 class="section-title mb-2">
+                Archive Expense Report
+            </h4>
 
-            <p class="text-secondary">
+            <p class="section-description">
                 Archive this report to remove it from your active dashboard.
                 You can restore it later from Archived Reports.
             </p>
@@ -498,20 +780,22 @@
     {% endif %}
 
 
-    <!-- REPORT DISCUSSION -->
+    <!-- Report Discussion -->
     {% include "discussion/_comments.html" %}
 
 
-    <!-- REPORT HISTORY TIMELINE -->
+    <!-- Report History Timeline -->
     <div class="detail-card mt-4">
 
-        <h4 class="section-title mb-2">
-            Report History
-        </h4>
+        <div class="mb-4">
+            <h4 class="section-title mb-1">
+                Report History
+            </h4>
 
-        <p class="text-secondary mb-4">
-            Track all submission, approval, forwarding and payment activities.
-        </p>
+            <p class="section-description mb-0">
+                Track all submission, approval, forwarding and payment activities.
+            </p>
+        </div>
 
 
         {% if report.history %}
@@ -577,7 +861,9 @@
                                 {{ entry.old_status|replace('_', ' ')|title if entry.old_status else "Created" }}
                             </span>
 
-                            <span class="text-secondary mx-1">→</span>
+                            <span class="text-secondary mx-1">
+                                &rarr;
+                            </span>
 
                             <span class="badge text-bg-primary">
                                 {{ entry.new_status|replace('_', ' ')|title }}
@@ -591,7 +877,6 @@
 
                             {% if entry.new_status == "draft" and entry.old_status == "submitted" %}
 
-                                <!-- Rejection Details -->
                                 <div class="reason-box">
 
                                     <strong>Rejection Reason</strong>
@@ -605,7 +890,6 @@
 
                             {% elif entry.new_status == "forwarded_to_finance" %}
 
-                                <!-- Finance Forwarding Details -->
                                 <div class="history-info-box">
 
                                     <strong>Forwarding Details</strong>
@@ -619,7 +903,6 @@
 
                             {% elif entry.new_status == "paid" %}
 
-                                <!-- Payment Details -->
                                 <div class="history-payment-box">
 
                                     <strong>Payment Details</strong>
@@ -633,7 +916,6 @@
 
                             {% else %}
 
-                                <!-- Other History Details -->
                                 <div class="history-info-box">
 
                                     <strong>Additional Information</strong>
@@ -657,6 +939,10 @@
         {% else %}
 
             <div class="empty-state">
+
+                <div class="empty-icon">
+                    &#128220;
+                </div>
 
                 <h5>No history available</h5>
 
