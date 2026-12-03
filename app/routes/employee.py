@@ -34,6 +34,16 @@ employee = Blueprint("employee", __name__, url_prefix="/employee")
 
 
 # --------------------------------------------------
+# EMPLOYEE BLUEPRINT ACCESS CONTROL
+# --------------------------------------------------
+
+@employee.before_request
+def require_employee_role():
+    if current_user.is_authenticated and current_user.role != "employee":
+        abort(403)
+
+
+# --------------------------------------------------
 # EMPLOYEE DASHBOARD
 # --------------------------------------------------
 
@@ -282,10 +292,6 @@ def dashboard():
 @login_required
 def create_report():
 
-    if current_user.role != "employee":
-        flash("Only employees can create expense reports.", "danger")
-        return redirect(url_for("approver.dashboard"))
-
     form = ExpenseReportForm()
 
     if form.validate_on_submit():
@@ -401,10 +407,6 @@ def report_details(report_id):
 )
 @login_required
 def submit_report(report_id):
-
-    if current_user.role != "employee":
-        flash("Only employees can submit expense reports.", "danger")
-        return redirect(url_for("approver.dashboard"))
 
     report = get_owned_report(report_id)
 
@@ -776,9 +778,6 @@ def delete_expense(report_id, item_id):
 @login_required
 def archive_report(report_id):
 
-    if current_user.role != "employee":
-        abort(403)
-
     form = FlaskForm()
 
     if not form.validate_on_submit():
@@ -817,9 +816,6 @@ def archive_report(report_id):
 @login_required
 def restore_report(report_id):
 
-    if current_user.role != "employee":
-        abort(403)
-
     form = FlaskForm()
 
     if not form.validate_on_submit():
@@ -848,9 +844,6 @@ def restore_report(report_id):
 @employee.route("/archived-reports")
 @login_required
 def archived_reports():
-
-    if current_user.role != "employee":
-        abort(403)
 
     reports = ExpenseReport.query.filter(
         ExpenseReport.owner_id == current_user.id,
